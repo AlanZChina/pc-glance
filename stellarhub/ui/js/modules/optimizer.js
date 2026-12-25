@@ -1883,7 +1883,7 @@ function showTab(tab) {
     el.classList.add('opt-stale'); SH.assemble(el, 0, 30); return;
   }
   T.state = 'idle';
-  el.innerHTML = `<div class="pan opt-idle">${SH.emptyState({ art: 'first', title: t('Not analyzed yet'), text: AN_TXT[tab](), action: { label: t('Analyze'), data: `data-opt-an="${tab}"`, icon: 'scan', pri: true, big: true } })}</div>`;
+  el.innerHTML = `<div class="pan opt-idle">${SH.emptyState({ art: 'first', title: tab === 'clean' ? t('Clear junk') : t('Not analyzed yet'), text: AN_TXT[tab](), action: { label: tab === 'clean' ? t('See what can be freed') : t('Analyze'), data: `data-opt-an="${tab}"`, icon: 'scan', pri: true, big: true } })}</div>`;
 }
 /* measures one tab (its Analyze button; auto: opened with the automatic setting on, as before: quiet and followed as bg) */
 async function analyzeTab(tab, auto) {
@@ -1936,6 +1936,7 @@ SH.module({
   id: 'optimizer',
   actions(el, ctx) {
     modCtx = ctx;
+    return;   /* 只留“清垃圾”一页，它自己有扫描按钮 */
     el.innerHTML = `<button class="btn ghost" data-a="rescan">${ic('scan')}${t('Analyze')}</button><button class="btn pri" data-a="all">${ic('sparkle')}${t('Optimize everything')}</button>`;
     /* "Optimize everything" before any analysis in this session: it analyzes first (the plan needs current numbers) */
     el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'rescan' || !ovFresh) SH.sound.claim(); ctx.setTab('overview');

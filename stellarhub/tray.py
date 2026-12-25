@@ -30,7 +30,79 @@ def _layer(s, color, mask):
     return im
 
 
+BOLT = ((216, 110), (351, 110), (240, 242), (328, 242), (178, 385), (231, 281), (152, 281), (263, 149), (180, 149))
+LETTERS = (((36, 113), (138, 113), (138, 147), (77, 147), (77, 179), (131, 179), (131, 212), (77, 212), (77, 247), (138, 247), (138, 281), (36, 281)),
+           ((358, 113), (487, 113), (487, 147), (443, 147), (443, 281), (402, 281), (402, 147), (358, 147)),
+           ((508, 113), (610, 113), (610, 147), (549, 147), (549, 179), (603, 179), (603, 212), (549, 212), (549, 247), (610, 247), (610, 281), (508, 281)),
+           ((818, 113), (859, 113), (859, 178), (922, 178), (922, 113), (963, 113), (963, 281), (922, 281), (922, 211), (859, 211), (859, 281), (818, 281)))
+
+
+def wordmark(width, letters=(243, 245, 248, 255)):
+    """EZTECH, black or white letters and the yellow bolt (the shapes of the brand's own logo file)."""
+    k = 4 * width / 927
+    W, H = 4 * width, round(279 * k)
+    at = lambda pts: [((x - 36) * k, (y - 108) * k) for x, y in pts]
+    im = Image.new("RGBA", (W, H), letters[:3] + (0,))
+    d = ImageDraw.Draw(im)
+    for p in LETTERS:
+        d.polygon(at(p), fill=letters)
+    ring = Image.new("L", (W, H), 0)
+    r = ImageDraw.Draw(ring)
+    box = lambda cx, cy, rx, ry: [*at(((cx - rx, cy - ry), (cx + rx, cy + ry)))[0], *at(((cx - rx, cy - ry), (cx + rx, cy + ry)))[1]]
+    r.ellipse(box(713, 195.5, 83, 85.5), fill=255)
+    r.ellipse(box(713, 195.5, 42, 49), fill=0)
+    r.rectangle([*at(((720, 169), (800, 222)))[0], *at(((720, 169), (800, 222)))[1]], fill=0)
+    im.paste(letters, (0, 0), ring)
+    d.polygon(at(BOLT), fill=(255, 209, 25, 255))
+    return im.convert("RGBa").resize((width, round(279 * width / 927)), Image.LANCZOS).convert("RGBA")
+
+
 def make_icon_image(size=64, tile=True):
+    """The icon: a turbine seen from the front, with the rev arc of the widget's engines around it, on a black tile
+    (tile=False: without the tile). Small sizes get fewer, thicker blades."""
+    import math
+    small = size <= 40
+    k = 16 if small else 8 if size <= 128 else 4
+    s = size * k
+    c = s / 2
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    black, white, orange, track = (20, 23, 28, 255), (244, 246, 248, 255), (255, 150, 30, 255), (58, 66, 76, 255)
+    if tile:
+        i = 0 if small else .024 * s
+        d.rounded_rectangle((i, i, s - i - 1, s - i - 1), radius=.225 * s, fill=black, outline=(74, 80, 88, 255),
+                            width=max(1, round(s * (.03 if small else .007))))
+
+    def at(r, a):
+        a = math.radians(a - 90)
+        return c + r * s * math.cos(a), c + r * s * math.sin(a)
+
+    def dot(x, y, r, col):
+        d.ellipse((x - r * s, y - r * s, x + r * s, y + r * s), fill=col)
+
+    def arc(r, w, a0, a1, col):
+        d.arc((c - r * s, c - r * s, c + r * s, c + r * s), a0 - 90, a1 - 90, fill=col, width=round(w * s))
+        for a in (a0, a1):
+            dot(*at(r - w / 2, a), w / 2, col)
+
+    ring, w = (.43, .075) if small else (.41, .055)
+    arc(ring, w, -135, 135, track)
+    arc(ring, w, -135, 48, orange)
+    n, r1, w0, w1 = (6, .32, 22, 36) if small else (9, .31, 14, 25)
+    for b in range(n):
+        left, right = [], []
+        for q in range(25):
+            t = q / 24
+            r, m, half = .09 + (r1 - .09) * t, b * 360 / n + 34 * t ** 1.25, (w0 + (w1 - w0) * t) / 2
+            left.append(at(r, m - half))
+            right.append(at(r, m + half))
+        d.polygon(left + right[::-1], fill=white)
+    dot(c, c, .12 if small else .109, black)
+    dot(c, c, .085 if small else .076, orange)
+    return img.resize((size, size), Image.LANCZOS if k <= 8 else Image.BOX)
+
+
+def _original_icon(size=64, tile=True):
     """The StellarHub icon: a lit coral planet inside an ice-blue ring that passes behind and in front of it,
     with a small moon, on a deep-space navy tile. Small sizes (taskbar, tray) use a simplified, pixel-aligned
     drawing; from 48 px up it gets the shading, the ring's shadow and a few stars.
@@ -265,7 +337,7 @@ def basic_menu(api):
     if caps.has("widget"):
         items.append(("Always-on-top widget", api.widget_toggle, lambda: api._widget is not None))
     items.append(None)
-    for text, mod, tab in (("Live Monitor", "monitor", None), ("Analyze the disk", "storage", "map")):
+    for text, mod, tab in (("Recommended software", "tools", None), ("Analyze the disk", "storage", "map")):
         if caps.has(mod):
             items.append((text, go(mod, tab), None))
     items += [None, ("Settings", lambda: (api.show_main(), api._js("SH.go('settings')")), None), None,
@@ -316,7 +388,7 @@ class Tray:
             Item(L("Gaming profile"), lambda i, it: self.profile("gaming"), checked=lambda it: self.profile_on() == "gaming"),
             Item(L("Quiet profile"), lambda i, it: self.profile("quiet"), checked=lambda it: self.profile_on() == "quiet"),
             Menu.SEPARATOR,
-            Item(L("Live Monitor"), go("monitor")),
+            Item(L("Recommended software"), go("tools")),
             Item(L("Optimize everything"), go("optimizer", "overview")),
             Item(L("Check for updates"), go("updater", "overview")),
             Item(L("Analyze the disk"), go("storage", "map")),
@@ -330,7 +402,7 @@ class Tray:
             # the menu's handler on the tray thread took no clicks, and froze this menu until it was answered
             Item(L("Quit StellarHub"), lambda i, it: threading.Thread(target=a.quit, name="tray-quit").start()),
         )
-        self.icon = _crisp_icon_class(pystray.Icon)("StellarHub", icon_image(), "StellarHub", menu)
+        self.icon = _crisp_icon_class(pystray.Icon)("StellarHub", icon_image(), "PC Glance", menu)
         threading.Thread(target=self.icon.run, daemon=True, name="tray").start()
         return True
 
@@ -375,7 +447,7 @@ class Tray:
             from .i18n import tr
             self.notify(tr("A test copy of StellarHub doesn't open as administrator."))
 
-    def notify(self, text, title="StellarHub", on_click=None):
+    def notify(self, text, title="PC Glance", on_click=None):
         """on_click: what a click on this notification does (it replaces the previous one's; None: nothing)."""
         try:
             if self.icon is not None:

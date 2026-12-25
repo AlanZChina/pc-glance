@@ -51,12 +51,12 @@ function drawStars(dt, t) {
   if (skyBoot) {
     if (bootSky.isConnected && !bootSky.classList.contains('out')) {
       if (skyBootDrawn) { starDirty = true; return; }
-      skyBootDrawn = true; starAlpha.set(S().stars ? 1 : 0);
-    } else { skyBoot = false; starDirty = true; starAlpha.set(S().stars ? 1 : 0); }
+      skyBootDrawn = true; starAlpha.set(0);
+    } else { skyBoot = false; starDirty = true; starAlpha.set(0); }
   }
   for (const k of ['x', 'y']) if (!Number.isFinite(mouse[k].v) || !Number.isFinite(mouse[k].t)) { mouse[k].set(0); }
   if (!Number.isFinite(warp.v)) warp.set(0);
-  mouse.x.step(dt); mouse.y.step(dt); warp.step(dt); starAlpha.t = S().stars ? 1 : 0; starAlpha.step(dt);
+  mouse.x.step(dt); mouse.y.step(dt); warp.step(dt); starAlpha.t = 0; starAlpha.step(dt);
   if (starAlpha.v < .01) { if (!starCleared) { cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, SW, SH_); starCleared = true; } return; }
   if (ROOT.dataset.mode === 'light') { drawDaylight(); return; }
   /* The stars drift less than 10 px per second and twinkle slowly: redrawing the whole canvas every frame buys
@@ -240,7 +240,12 @@ function drawDaylight() {
 SH.mouse = mouse; SH.warp = warp;
 
 /* ================= dock ================= */
-const DOCK = ['home', '|', 'monitor', 'drivers', 'remover', 'updater', 'hangar', '|', 'storage', 'optimizer', 'privacy', '|', 'benchmark', 'tester', '|', 'autopilot'];
+/* 每个入口用它的第一页当代表：软件 -> tools，清理 -> storage */
+const DOCK = ['home', ...SH.GROUPS.map(g => g.items[0][0])];
+const dockOf = id => { const g = SH.groupOf(id); return g ? g.items[0][0] : id; };
+const dockInfo = id => { const g = SH.groupOf(id), m = modById(id); return g ? { name: SH.t(g.name), icon: g.icon } : { name: m.name, icon: m.icon }; };
+const dockMods = id => { const g = SH.groupOf(id); return g ? [...new Set(g.items.map(x => x[0]))] : [id]; };
+SH.dockInfo = dockInfo;
 const dock = $('#dock');
 const BASE = 52, GROW = .3;
 /* Magnification without layout: every button keeps its 52 px box. Each frame only two custom properties change per
@@ -253,7 +258,7 @@ const BASE = 52, GROW = .3;
 let dks = [], dseps = [], dotEl = null, dockIds = [], dockNow = '';
 function dockBuild(list) {
   dockNow = list.join();
-  dock.innerHTML = list.map(id => id === '|' ? '<span class="sep"></span>' : (m => `<button class="dk${id === (state.view || 'home') ? ' on' : ''}" data-go="${id}" aria-label="${m.name}">${ic(m.icon)}<span class="tip">${m.name}</span></button>`)(modById(id))).join('') + '<span class="dot" id="dockDot"></span>';
+  dock.innerHTML = list.map(id => id === '|' ? '<span class="sep"></span>' : (m => `<button class="dk${id === dockOf(state.view || 'home') ? ' on' : ''}" data-go="${id}" aria-label="${m.name}">${ic(m.icon)}<span class="tip">${m.name}</span></button>`)(dockInfo(id))).join('') + '<span class="dot" id="dockDot"></span>';
   dks = $$('.dk', dock).map(el => ({ el, s: new Spring(1, 320, 24), cx: 0, dx: 0, pv: '', px: '' }));
   dseps = $$('.sep', dock).map(el => ({ el, before: dks.filter(d => d.el.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).length, px: '' }));
   dotEl = $('#dockDot'); dockIds = list.filter(x => x !== '|');
@@ -344,7 +349,7 @@ function dockStatus(run, done) {
 function paintDockActs() {
   for (const d of dks) {
     const id = d.el.dataset.go; if (id === 'home') continue;
-    const run = SH.activity.of(id), done = !run && SH.activity.done(id), was = dkAct.get(id) || '';
+    const ids = dockMods(id), run = ids.map(x => SH.activity.of(x)).find(Boolean), done = !run && ids.map(x => SH.activity.done(x)).find(Boolean), was = dkAct.get(id) || '';
     let want = run ? 'run' : done ? (done.ok ? 'ok' : 'err') : '';
     if (!want && !was) continue;
     if (!d.ring) { d.el.insertAdjacentHTML('beforeend', ACT_RING); d.ring = $('.dka', d.el); }
@@ -362,8 +367,8 @@ function paintDockActs() {
     }
     if ((d.el.dataset.act || '') !== want) { if (want) d.el.dataset.act = want; else delete d.el.dataset.act; }
     dkAct.set(id, want);
-    const name = modById(id).name, st = dockStatus(run, done), full = st ? `${name} · ${st}` : name, tip = $('.tip', d.el);
-    if (tip.textContent !== full) { tip.textContent = full; d.el.setAttribute('aria-label', full); }
+    const name = dockInfo(id).name, st = dockStatus(run, done), full = st ? `${name} · ${st}` : name, tip = $('.tip', d.el);
+    if (d.el.getAttribute('aria-label') !== full) { tip.textContent = name; d.el.title = st ? full : ''; d.el.setAttribute('aria-label', full); }
   }
 }
 SH.on('activity', paintDockActs);
@@ -373,14 +378,17 @@ const views = $('#views');
 const modState = {}; // id -> {tab, rendered:Set, ix, iw}
 /* a tab may carry a condition (a third item in SH.MODS, or `when` on a module's own tab object): while it is false the tab is
    hidden (no button, no palette entry, not reachable by #mod/tab) but its panel stays built, so nothing else changes */
-function allTabsOf(m) { const def = registry.modules[m.id] || {}; return (def.tabs || m.tabs || []).map(t => Array.isArray(t) ? { id: t[0], name: t[1], when: t[2] } : t); }
+function allTabsOf(m) {
+  const def = registry.modules[m.id] || {}, keep = SH.KEEP[m.id];
+  return (def.tabs || m.tabs || []).map(t => Array.isArray(t) ? { id: t[0], name: t[1], when: t[2] } : t).map(t => keep && !keep.includes(t.id) ? { ...t, when: () => false } : t);
+}
 const tabShown = t => { try { return !t.when || !!t.when(); } catch { return true; } };
 function tabsOf(m) { return allTabsOf(m).filter(tabShown); }
 /* 4.0.0: the module exists on this system and so does that tab of it (TAB_CAP, a tab's own condition); no tab: the module */
 SH.tabExists = (mid, tab) => { const m = SH.has(mid) && modById(mid); return !!m && (!tab || tabsOf(m).some(t => t.id === tab)); };
 /* shows or hides the tab buttons of a module according to their conditions; moves off a tab that just went away */
 function syncTabs(mid) {
-  const m = modById(mid), ms = modState[mid], s = $('#v-' + mid); if (!m || !ms || !s) return;
+  const m = modById(mid), ms = modState[mid], s = $('#v-' + mid); if (!m || !ms || !s || SH.groupOf(mid)) return;
   const all = allTabsOf(m); if (!all.some(t => t.when)) return;
   const shown = all.filter(tabShown);
   all.forEach(t => { const b = $(`.subnav [data-tab="${t.id}"]`, s); if (b) b.hidden = !shown.includes(t); });
@@ -399,21 +407,27 @@ function buildModule(m) {
   if (!s) { s = document.createElement('section'); s.className = 'view'; s.id = 'v-' + m.id; s.dataset.view = m.id; views.appendChild(s); }
   const def = registry.modules[m.id] || {}; const tabs = allTabsOf(m);
   const sample = !(m.real || def.real) ? `<span class="chip warn" title="${SH.t('Not connected to the real engine yet: what you see is sample data and does not reflect your PC')}">${SH.t('Sample data')}</span>` : '';
-  s.innerHTML = `<div class="mod"><header class="mhead" data-asm><div class="ttl"><h1>${esc(def.name || m.name)}${sample}</h1><p>${esc(def.desc || m.desc || '')}</p></div><div class="acts"></div></header>
-    ${tabs.length > 1 ? `<nav class="subnav" data-asm role="tablist"><span class="ind"></span>${tabs.map((t, i) => `<button role="tab" data-tab="${t.id}"${i === 0 ? ' class="on"' : ''}${tabShown(t) ? '' : ' hidden'}>${esc(t.name)}<span class="bd" hidden></span></button>`).join('')}</nav>` : ''}
-    <div class="tabs">${tabs.map((t, i) => `<div class="tab${i === 0 ? ' on' : ''}" data-tab="${t.id}" role="tabpanel"></div>`).join('')}</div></div>`;
+  const g = SH.groupOf(m.id), it = g && g.items.find(x => x[0] === m.id);
+  const title = g ? SH.t(g.name) : def.name || m.name, desc = it ? SH.t(it[3]) : def.desc || m.desc || '';
+  /* data-tab：本模块自己的页；data-gt：同一入口里别的模块的页（点了走 go） */
+  const nav0 = g ? g.items.map(x => { const own = x[0] === m.id; return `<button role="tab" data-b="${x[0]}/${x[1]}" ${own ? 'data-tab' : 'data-gt'}="${own ? x[1] : x[0] + '/' + x[1]}"${own && x === it ? ' class="on"' : ''}>${esc(SH.t(x[2]))}<span class="bd" hidden></span></button>`; }).join('')
+    : tabs.map((t, i) => `<button role="tab" data-b="${m.id}/${t.id}" data-tab="${t.id}"${i === 0 ? ' class="on"' : ''}${tabShown(t) ? '' : ' hidden'}>${esc(t.name)}<span class="bd" hidden></span></button>`).join('');
+  const firstTab = (tabs.find(tabShown) || tabs[0] || {}).id;
+  s.innerHTML = `<div class="mod"><header class="mhead" data-asm><div class="ttl"><h1>${esc(title)}${sample}</h1><p>${esc(desc)}</p></div><div class="acts"></div></header>
+    ${g || tabs.length > 1 ? `<nav class="subnav" data-asm role="tablist"><span class="ind"></span>${nav0}</nav>` : ''}
+    <div class="tabs">${tabs.map((t, i) => `<div class="tab${t.id === firstTab ? ' on' : ''}" data-tab="${t.id}" role="tabpanel"></div>`).join('')}</div></div>`;
   modState[m.id] = { tab: (tabs.find(tabShown) || tabs[0] || {}).id, rendered: new Set(), ix: new Spring(0, 300, 28), iw: new Spring(0, 300, 28), placed: false };
   const ctx = ctxFor(m);
   if (def.actions) { try { def.actions($('.acts', s), ctx); } catch (e) { console.error(e); } }
   const nav = $('.subnav', s);
-  if (nav) nav.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) setTab(m.id, b.dataset.tab); });
+  if (nav) nav.addEventListener('click', e => { const o = e.target.closest('[data-gt]'); if (o) { const [mm, tb] = o.dataset.gt.split('/'); go(mm, { tab: tb }); return; } const b = e.target.closest('[data-tab]'); if (b) setTab(m.id, b.dataset.tab); });
 }
 function ctxFor(m) {
   return {
     mod: m, go, el: () => $('#v-' + m.id),
     tabEl: id => $(`#v-${m.id} .tab[data-tab="${id}"]`),
     setTab: id => setTab(m.id, id),
-    setBadge(tabId, n) { const b = $(`#v-${m.id} .subnav [data-tab="${tabId}"] .bd`); if (!b) return; b.hidden = !n; tabDirty = true; if (n) { b.textContent = n; anim(b, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], { d: 380, e: EASE.spring }); } },
+    setBadge(tabId, n) { $$(`.subnav [data-b="${m.id}/${tabId}"] .bd`).forEach(b => { b.hidden = !n; tabDirty = true; if (n) { b.textContent = n; anim(b, [{ transform: 'scale(.4)' }, { transform: 'scale(1)' }], { d: 380, e: EASE.spring }); } }); },
   };
 }
 function renderTab(mid, tabId) {
@@ -511,7 +525,7 @@ function go(name, opts = {}) {
   if (!opts.silent) SH.sound('navigate');  /* opts.silent: the start route, which is not the user's doing */
   const fromDef = registry.modules[fromName]; if (fromDef) { try { fromDef.leave && fromDef.leave(); fromDef.leaveTab && fromDef.leaveTab(modState[fromName].tab); } catch (e) { console.error(e); } }
   state.view = name; SH.emit('view', { from: fromName, to: name });
-  $$('.dk', dock).forEach(b => b.classList.toggle('on', b.dataset.go === name));
+  $$('.dk', dock).forEach(b => b.classList.toggle('on', b.dataset.go === dockOf(name)));
   if (modState[name]) {
     /* returning to a module opens its main tab (unless another one is requested or we come from history) */
     const want = opts.tab || (fromHist ? null : (tabsOf(m)[0] || {}).id);
@@ -524,8 +538,11 @@ function go(name, opts = {}) {
   to.getAnimations().forEach(a => a.cancel()); to.style.transform = to.style.filter = to.style.opacity = '';
   to.classList.add('is-on'); wakeView(to);
   const cam = S().camera && SH.effInt() !== 'min' && !state.lite;
-  let outA;
-  if (fromName === 'home') {
+  let outA; const sameG = SH.groupOf(name) && SH.groupOf(name) === SH.groupOf(fromName);
+  if (sameG) {   /* 同一入口里换页：标题和标签不动，只是内容淡过去 */
+    outA = anim(from, [{ opacity: 1 }, { opacity: 0 }], { d: 90, e: EASE.out });
+    anim(to, [{ opacity: 0 }, { opacity: 1 }], { d: 170, e: EASE.out, settle: true });
+  } else if (fromName === 'home') {
     SH.homeAnimating = true;
     if (cam) { warp.t = 1; setTimeout(() => { warp.t = 0; }, 260 * motion()); }
     outA = anim(from, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: `scale(${cam ? 1.9 : 1.05})` }], { d: cam ? 480 : 240, e: EASE.io });
@@ -645,7 +662,7 @@ const BUILTIN = [
 /* os: an entry for Windows only, or for macOS / Linux only (4.0.0) */
 const capOk = a => (!a.cap || SH.has(a.cap)) && (!a.os || a.os === (SH.caps.os === 'windows' ? 'windows' : 'posix')) && (!a.go || (a.go === 'settings' ? secCap(a.section) : a.go === 'admin' ? SH.has('admin') : SH.has(a.go)))
   /* macOS / Linux: and the tab it opens is there too (a module's tab can depend on a feature: TAB_CAP) */
-  && (SH.caps.os === 'windows' || !a.go || !a.tab || a.go === 'settings' || a.go === 'admin' || SH.tabExists(a.go, a.tab));
+  && (!a.go || !a.tab || a.go === 'settings' || a.go === 'admin' || SH.tabExists(a.go, a.tab));
 /* the system's own name where a text says "Windows" (the Match the system color mode) */
 const sysText = a => a.sys && SH.caps.os !== 'windows' ? { ...a, t: SH.t('Match the light or dark setting of {os}', { os: SH.osName }), ic: 'sun' } : a;
 /* g is the group id (compared below); its name is translated when shown */
@@ -745,7 +762,8 @@ const OWN_FILE = new Set(['profiles', 'perf']);
 /* 4.0.0: sections of things this system may not have (SH.caps); hidden there, with their palette entries. The Windows
    tools (settings.tools) are Windows' own; that key is not in caps.py, so it exists on Windows only */
 const SEC_CAP = { profiles: 'profiles', widget: 'widget', tools: 'settings.tools', backups: 'backups', privacy: 'privacy.persistence', admin: 'admin', updates: 'selfUpdate' };
-const secCap = id => !SEC_CAP[id] || SH.has(SEC_CAP[id]);
+const SEC_KEEP = new Set(['look', 'language', 'widget', 'motion', 'sound', 'general', 'admin', 'backups', 'about']);
+const secCap = id => SEC_KEEP.has(id) && (!SEC_CAP[id] || SH.has(SEC_CAP[id]));
 const isWin = () => SH.caps.os === 'windows';
 const seg = (key, opts) => `<div class="seg" data-key="${key}"><span class="ind"></span>${opts.map(([v, l]) => `<button data-v="${v}"${String(S()[key]) === v ? ' class="on"' : ''}>${l}</button>`).join('')}</div>`;
 const tog = (key, label, sub) => `<div class="set inline"><div class="lbl"><div>${label}${sub ? `<span>${sub}</span>` : ''}</div></div><button class="toggle${S()[key] ? ' on' : ''}" data-key="${key}" aria-label="${label}"><i></i></button></div>`;
@@ -777,19 +795,20 @@ function sectionHTML(id) {
        and the light name (SH.themeName) and shows the one of the mode in use, and one quiet line names the other three. */
     case 'look': { const tn = (id, m) => SH.themeName(id, m), both = id => `<i class="thsw" data-th="${id}"></i><span class="dm-only">${tn(id, 'dark')}</span><span class="lm-only">${tn(id, 'light')}</span>`;
       return `<h3>${t('Appearance')}</h3><p>${t('How StellarHub looks.')}</p>
-      <div class="set"><div class="lbl"><div>${t('Mode')}<span>${isWin() ? t('Match Windows follows the light or dark setting in Windows, and changes with it.') : t('Match {os} follows the light or dark setting of {os}, and changes with it.', { os: esc(SH.osName) })}</span></div></div>${seg('colorMode', [['system', isWin() ? t('Match Windows') : t('Match {os}', { os: esc(SH.osName) })], ['light', t('Light')], ['dark', t('Dark')]])}</div>
-      <div class="set"><div class="lbl"><div>${t('Theme')}<span class="dm-only">${t('Each theme has a light and a dark version. In light mode they are {a}, {b} and {c}.', { a: tn('deep', 'light'), b: tn('dusk', 'light'), c: tn('eclipse', 'light') })}</span><span class="lm-only">${t('Each theme has a light and a dark version. In dark mode they are {a}, {b} and {c}.', { a: tn('deep', 'dark'), b: tn('dusk', 'dark'), c: tn('eclipse', 'dark') })}</span></div></div>${seg('theme', SH.THEMES.map(id => [id, both(id)]))}</div>
-      <div class="set"><div class="lbl"><div>${t('Colors')}<span class="lm-only">${t('In light mode, colors are drawn a little deeper so text stays easy to read.')}</span></div></div><div class="sw-row" id="swatches">${ACCENTS.map(([a, b, n]) => `<button class="swatch${st.accent === a && st.accent2 === b ? ' on' : ''}" style="--s:${a};--s2:${b}" data-a="${a}" data-b="${b}" aria-label="${n}" title="${n}"></button>`).join('')}
+      <div class="set"><div class="lbl"><div>${t('Style')}<span>${t('Colors, fonts, shapes and the menu change together.')}</span></div></div><div class="lkrow" data-lkrow>${[['real', t('3D')], ['simple', t('Simple')], ['steel', t('Steel')], ['cute', t('Cute')], ['pixel', t('Pixel')], ['ink', t('Ink wash')], ['toon', t('Cel shaded')], ['west', t('Old West')], ['batik', t('Batik')]].map(([v, l]) => `<button class="lkc lk-${v || 'space'}${SH.lookId() === v ? ' on' : ''}" data-look-id="${v}"><i><u></u><u></u><u></u></i>${l}</button>`).join('')}</div></div>
+      <div class="set lk-mode"><div class="lbl"><div>${t('Mode')}<span>${isWin() ? t('Match Windows follows the light or dark setting in Windows, and changes with it.') : t('Match {os} follows the light or dark setting of {os}, and changes with it.', { os: esc(SH.osName) })}</span></div></div>${seg('colorMode', [['system', isWin() ? t('Match Windows') : t('Match {os}', { os: esc(SH.osName) })], ['light', t('Light')], ['dark', t('Dark')]])}</div>
+      <div class="set lk-orig"><div class="lbl"><div>${t('Theme')}<span class="dm-only">${t('Each theme has a light and a dark version. In light mode they are {a}, {b} and {c}.', { a: tn('deep', 'light'), b: tn('dusk', 'light'), c: tn('eclipse', 'light') })}</span><span class="lm-only">${t('Each theme has a light and a dark version. In dark mode they are {a}, {b} and {c}.', { a: tn('deep', 'dark'), b: tn('dusk', 'dark'), c: tn('eclipse', 'dark') })}</span></div></div>${seg('theme', SH.THEMES.map(id => [id, both(id)]))}</div>
+      <div class="set lk-orig"><div class="lbl"><div>${t('Colors')}<span class="lm-only">${t('In light mode, colors are drawn a little deeper so text stays easy to read.')}</span></div></div><div class="sw-row" id="swatches">${ACCENTS.map(([a, b, n]) => `<button class="swatch${st.accent === a && st.accent2 === b ? ' on' : ''}" style="--s:${a};--s2:${b}" data-a="${a}" data-b="${b}" aria-label="${n}" title="${n}"></button>`).join('')}
         <button class="swatch custom${ACCENTS.some(([a, b]) => st.accent === a && st.accent2 === b) ? '' : ' on'}" id="swCustom" style="--s:${st.accent};--s2:${st.accent2}" aria-label="${t('Custom colors')}" title="${t('Custom colors')}"><span>${ic('plus')}</span></button></div>
         <div class="cpick-row" id="cpickRow"${ACCENTS.some(([a, b]) => st.accent === a && st.accent2 === b) ? ' hidden' : ''}><span>${t('Primary')}</span><input type="color" data-color="accent" value="${st.accent}" aria-label="${t('Primary color')}"><span>${t('Secondary')}</span><input type="color" data-color="accent2" value="${st.accent2}" aria-label="${t('Secondary color')}"></div></div>
       <div class="set"><div class="lbl"><div>${t('Interface size')}<span>${t('Automatic picks the one that best fits your screen ({pct}%).', { pct: Math.round(autoZoom * 100) })}</span><span class="zn" id="zoomNote">${zoomNote()}</span></div><button class="btn sm sec" data-act="autozoom">${ic('sparkle')}${t('Automatic')}</button></div>${seg('zoom', ZOOMS)}</div>
       <div class="set"><div class="lbl">${t('Density')}</div>${seg('density', [['comfortable', t('Comfortable')], ['compact', t('Compact')]])}</div>
-      <div class="set"><div class="lbl">${t('Corners')}</div>${seg('corners', [['soft', t('Very round')], ['mid', t('Round')], ['sharp', t('Square')]])}</div>
-      ${rng('panelAlpha', t('Solid panels'), t('Raise it so the stars show less behind the panels.'), 1, 2, .05, RNG_FMT.panelAlpha)}`; }
+      <div class="set lk-orig"><div class="lbl">${t('Corners')}</div>${seg('corners', [['soft', t('Very round')], ['mid', t('Round')], ['sharp', t('Square')]])}</div>
+      <div class="lk-star">${rng('panelAlpha', t('Solid panels'), t('Raise it so the stars show less behind the panels.'), 1, 2, .05, RNG_FMT.panelAlpha)}</div>`; }
     /* light mode (3.0.0): Stardust reads "Constellations", the star rows are hidden and one note line says why (.lm-only
        and .dm-only, base.css: they follow the mode as it changes) */
-    case 'background': return `<h3>${t('Background')}</h3><p>${t('The space behind everything.')}</p>
-      <p class="set-note lm-only">${t('Light mode uses a calm daylight sky. The moving stars come back in dark mode.')}</p>
+    case 'background': return `<h3>${t('Background')}</h3><p>${t('The space behind everything.')}</p>${S().uiLook ? `<p class="set-note">${t('The stars belong to the Space style. Change it in Appearance.')}</p>` : ''}
+      <div class="lk-star"><p class="set-note lm-only">${t('Light mode uses a calm daylight sky. The moving stars come back in dark mode.')}</p>
       <div class="set inline"><div class="lbl"><div><i class="alt dm-only">${t('Stardust')}</i><i class="alt lm-only">${t('Constellations')}</i><span class="dm-only">${t('The animated background.')}</span><span class="lm-only">${t('Star figures and chart lines drawn behind the panels.')}</span></div></div><button class="toggle${st.stars ? ' on' : ''}" data-key="stars" aria-label="${t('Stardust')}"><i></i></button></div>
       <div class="dm-only">
       ${rng('starCount', t('Number of stars'), '', 0, 900, 10, RNG_FMT.starCount)}
@@ -798,7 +817,7 @@ function sectionHTML(id) {
       ${tog('twinkle', t('Twinkle'), t('The stars twinkle softly.'))}
       ${tog('shooting', t('Shooting stars'), t('Every now and then one goes by.'))}
       </div>
-      ${rng('nebula', t('Nebula'), t('The colored glow in the corners.'), 0, 2, .05, RNG_FMT.nebula)}`;
+      ${rng('nebula', t('Nebula'), t('The colored glow in the corners.'), 0, 2, .05, RNG_FMT.nebula)}</div>`;
     case 'motion': return `<h3>${t('Animation')}</h3><p>${t('How much the interface moves.')}</p>
       <div class="set"><div class="lbl">${t('Intensity')}</div>${seg('intensity', [['max', t('Maximum')], ['normal', t('Normal')], ['min', t('Minimum')]])}<div class="hint" id="intHint">${INT_HINT[st.intensity]}</div></div>
       ${rng('animSpeed', t('Speed'), t('Lower means slower, more cinematic animations.'), .5, 2, .1, RNG_FMT.animSpeed)}
@@ -822,15 +841,13 @@ function sectionHTML(id) {
       ${gpuRows()}
       <div class="set"><div class="lbl"><div>${t('3D view quality')}<span>${t('Low draws the 3D model at a lower resolution, without smoothing, so it costs the graphics chip less.')}</span></div></div>${seg('quality3d', [['high', SH.tc('pcfit', 'High')], ['low', SH.tc('pcfit', 'Low')]])}</div>`;
     case 'widget': {
-      const W = [['cpu', t('CPU usage')], ['cpuTemp', t('CPU temperature')], ['gpu', t('GPU usage')], ['gpuTemp', t('GPU temperature')], ['gpuPower', t('GPU power draw')], ['ram', t('Memory')], ['vram', t('Video memory')], ['down', t('Download')], ['up', t('Upload')], ['ping', t('Latency')], ['disk', t('Disk activity')]];
-      const on = st.widgetStats;
-      return `<h3>${t('Widget')}</h3><p>${t('A small always-on-top window with the stats you choose. Drag it wherever you like. Changes apply instantly.')}</p>
-      <div class="set inline"><div class="lbl"><div>${t('Widget')}<span>${t('Also from Home, the top bar and the tray.')}</span></div></div><button class="toggle${SH.widgetOn ? ' on' : ''}" data-act="widget" aria-label="${t('Widget')}"><i></i></button></div>
-      <div class="set"><div class="lbl"><div>${t('Size')}<span>${t('Small is a thin bar with the numbers; large adds charts. You can also switch it from the widget itself.')}</span></div></div>${seg('widgetMode', [['mini', t('Small')], ['full', t('Large')]])}</div>
-      <div class="set"><div class="lbl">${t('Large layout')}</div>${seg('widgetLayout', [['grid', t('Grid')], ['row', t('Row')], ['list', t('List')]])}</div>
-      <div class="set"><div class="lbl">${t('What it shows')}</div>
-        ${W.map(([k, n]) => `<div class="set inline" style="padding:8px 0;border:0"><div class="lbl">${n}</div><button class="toggle${on.includes(k) ? ' on' : ''}" data-wstat="${k}" aria-label="${n}"><i></i></button></div>`).join('')}</div>
-      <p class="set-note">${t('It opens with StellarHub if you left it open last time, and stays closed if you closed it.')}</p>`;
+      const zh = /^zh/i.test(document.documentElement.lang || ''), on = st.widgetSkin || 'engine';
+      const SK = [['简约', 'Simple', [['water', '水池', 'Water tanks'], ['moon', '月亮', 'Moons'], ['batt', '电池', 'Batteries'], ['flip', '翻页钟', 'Flip clock'], ['light', '简约白', 'Simple light'], ['dark', '简约黑', 'Simple dark'], ['bare', '只有数字', 'Just numbers']]], ['可爱', 'Cute', [['duo', '情侣蓝粉', 'Blue and pink'], ['boba', '奶茶', 'Bubble tea'], ['flower', '小花盆', 'Flower pots'], ['cute', '猫和熊猫', 'Desk pets'], ['toon', '三渲二火苗', 'Flame spirits']]], ['硬朗', 'Bold', [['engine', '双引擎', 'Twin engines'], ['steel', '暗黑硬朗', 'Steel'], ['race', '赛车仪表', 'Racing dials']]], ['复古', 'Retro', [['lcd', '电子表', 'Digital watch'], ['pixel', '像素飞船', 'Pixel ships'], ['west', '西部通缉令', 'Wanted posters'], ['ink', '水墨卷轴', 'Ink scroll'], ['batik', '巴迪克花布', 'Batik']]]];
+      return `<h3>${t('Widget')}</h3><p>${t('Always on top of your desktop. Pick the one you like; it changes right away.')}</p>
+      <div class="set inline"><div class="lbl"><div>${t('Show the widget')}</div></div><button class="toggle${SH.widgetOn ? ' on' : ''}" data-act="widget" aria-label="${t('Widget')}"><i></i></button></div>
+      <div class="wsk-pick">${SK.map(([g, h, l]) => `<h4>${zh ? g : h}</h4>` + l.map(([id, a, b]) => `<button data-wskin="${id}" class="${id === on ? 'on' : ''}"><img src="img/skins/${id}.webp" alt="" loading="lazy"><span>${zh ? a : b}</span></button>`).join('')).join('')}</div>
+      <div class="set"><div class="lbl"><div>${t('Size')}<span>${t('Small is one thin bar with the numbers.')}</span></div></div>${seg('widgetMode', [['mini', t('Small')], ['full', t('Large')]])}</div>
+      <p class="set-note">${t('On the widget itself: drag to move it, turn the wheel to make it larger or smaller, and use the lock to keep it in place.')}</p>`;
     }
     case 'language': return `<h3>${t('Language')}</h3><p>${t('The whole app, the widget and the tray menu.')}</p>
       <div class="set">${langPicker()}</div>`;
@@ -862,17 +879,12 @@ function sectionHTML(id) {
         : state.adminTask === false ? t('Windows asks each time. To open without asking, install StellarHub for all users.')
         : t('Windows asks once when you turn it on; after that StellarHub opens as administrator without asking (like other tools, it uses a scheduled task).'))}
       ${tog('adminHints', t('Suggest administrator mode'), t('A subtle hint when a feature needs it.'))}`;
-    case 'updates': return `<h3>${t('Updates')}</h3><p>${t('StellarHub updates itself from its GitHub repository.')}</p>
-      <div class="set inline"><div class="lbl"><div>${t('Installed version')}<span>StellarHub ${state.version}${state.portable ? ' · ' + t('portable') : ''}</span></div></div><button class="btn sec" data-act="checkupd">${ic('updater')}${t('Check now')}</button></div>
-      <div class="upd-state" id="updState"></div>
-      ${tog('autoUpdate', t('Check for updates automatically'), t('When the app opens and every few hours. Big versions (like 2.0.0) are announced with a window, and small fixes (like 1.2.3) wait here.'))}
-      ${tog('autoUpdateFeatures', t('Install new features automatically'), t('Versions with new features (like 1.2.0) download in the background and install the next time you open StellarHub. Turn it off to choose each time.'))}`;
-    case 'about': return `<div class="about-h"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" style="fill:var(--brand)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" style="stroke:var(--brand2)" stroke-width="1.4"/><circle cx="20.2" cy="8.3" r="1.5" style="fill:var(--brand2)"/></svg>
-        <div><h3>StellarHub</h3><p>${t('Version {v}. The control center for your PC.', { v: state.version + (state.portable ? ' ' + t('(portable)') : '') })}</p></div></div>
-      <div class="set inline"><div class="lbl"><div>${t('Created by')}<span>${t('Esteban Arosemena and Claude')}</span></div></div></div>
-      <div class="set inline"><div class="lbl"><div>${t('Source code')}<span>${t('Free software under the GNU GPLv3 license.')} github.com/estebanarosemena/StellarHub</span></div></div><button class="btn sec" data-act="github">${ic('external')}${t('Open in GitHub')}</button></div>
-      <div class="set"><div class="lbl"><div>${t('Languages')}<span>${t('How much code there is in each.')}</span></div></div><div id="langs" class="langs"><div class="sk" style="height:10px"></div></div></div>
-      <div class="set inline"><div class="lbl"><div>${t('Built with')}<span>${isWin() ? t('Python, pywebview and WebView2; three.js for the 3D model; Unbounded and Onest fonts.') : t('Python, pywebview and {engine}; three.js for the 3D model; Unbounded and Onest fonts.', { engine: SH.caps.os === 'macos' ? 'WebKit' : 'Qt WebEngine' })}</span></div></div></div>
+    case 'updates': return `<h3>${t('Updates')}</h3><p>${t('New versions are published on GitHub.')}</p>
+      <div class="set inline"><div class="lbl"><div>${t('Installed version')}<span>PC Glance ${EDITION()}${state.portable ? ' · ' + t('portable') : ''}</span></div></div><button class="btn sec" data-act="releases">${ic('external')}${t('Open the download page')}</button></div>`;
+    case 'about': return `<div class="about-h"><div><h2 class="ab-n">PC Glance<span>${/^zh/.test(document.documentElement.lang) ? '电脑一眼看' : t('by {who}', { who: 'EZTECH' })}</span></h2><svg class="ez" viewBox="36 108 927 279" role="img" aria-label="EZTECH"><path fill="currentColor" d="M36 113H138V147H77V179H131V212H77V247H138V281H36Z M358 113H487V147H443V281H402V147H358Z M508 113H610V147H549V179H603V212H549V247H610V281H508Z M748 169A42 49 0 1 0 748 222H793A83 85.5 0 1 1 793 169Z M818 113H859V178H922V113H963V281H922V211H859V281H818Z"/><path fill="#FFD119" d="M216 110H351L240 242H328L178 385L231 281H152L263 149H180Z"/></svg><p>${t('Version {v}. See what your PC is doing at a glance.', { v: EDITION() })}</p></div></div>
+      <div class="set inline"><div class="lbl"><div>${t('Based on {origin}', { origin: 'StellarHub ' + state.version })}<span>${t('Made by {who}. EZTECH changed the widget, the looks and the layout, and added recommended software.', { who: 'Esteban Arosemena' })}</span></div></div><button class="btn sec" data-act="github">${ic('external')}${t('The original on GitHub')}</button></div>
+      <div class="set inline"><div class="lbl"><div>${t('Licence')}<span>${t('Free software under the GNU GPLv3 license.')}</span></div></div><button class="btn sec" data-act="source">${ic('external')}${t('Source code')}</button></div>
+      <div class="set inline"><div class="lbl"><div>${t('Built with')}<span>${isWin() ? t('Python, pywebview and WebView2; Unbounded and Onest fonts.') : t('Python, pywebview and {engine}; three.js for the 3D model; Unbounded and Onest fonts.', { engine: SH.caps.os === 'macos' ? 'WebKit' : 'Qt WebEngine' })}</span></div></div></div>
       <div class="set inline"><div class="lbl"><div>${t('Sounds')}<span>${t('Orbital, an original set made for StellarHub (CC0). The soft hover sound is based on “UI hover” by unfa on Freesound (CC0).')}</span></div></div><button class="btn sec" data-act="freesound">${ic('external')}Freesound</button></div>
       <div class="set inline"><div class="lbl"><div>${t('Notification sound')}<span>${t('The notification sound is “UI_Single_Set 2_01” from “UI Utility Pack Vol 1” by JC Sounds on OpenGameArt, licensed under CC BY 4.0; trimmed, faded and loudness-normalized.')}</span></div></div><button class="btn sec" data-act="jcsounds">${ic('external')}OpenGameArt</button></div>
       ${extRows('about') /* 3.1: LibreHardwareMonitorLib and PawnIO (js/cputemp.js) */}
@@ -897,7 +909,7 @@ SH.settingsKit = { tog, seg, rng };
 SH.on('variant:registered', () => { const c = $('#vcards'); if (c) c.innerHTML = variantCards(); });
 let secOn = 'look'; const secInd = new Spring(0, 380, 30);
 const sheet = $('#sheet');
-sheet.innerHTML = `<nav><h2>${SH.t('Settings')}</h2><span class="ind" id="secInd"></span>${SECTIONS.map(([id, n, i]) => `<button data-sec="${id}" title="${n}"${id === secOn ? ' class="on"' : ''}${OWN_FILE.has(id) ? ' hidden' : ''}>${OWN_FILE.has(id) ? '' : ic(i)}<span>${n}</span></button>`).join('')}<div class="ver">StellarHub ${state.version}</div></nav>
+sheet.innerHTML = `<nav><h2>${SH.t('Settings')}</h2><span class="ind" id="secInd"></span>${SECTIONS.map(([id, n, i]) => `<button data-sec="${id}" title="${n}"${id === secOn ? ' class="on"' : ''}${OWN_FILE.has(id) ? ' hidden' : ''}>${OWN_FILE.has(id) ? '' : ic(i)}<span>${n}</span></button>`).join('')}<div class="ver">PC Glance 1.2.0</div></nav>
   <div class="body" id="setBody"></div><button class="iconbtn x" data-close aria-label="${SH.t('Close')}">${ic('x')}</button>`;
 /* a section of OWN_FILE shows in the list once its file registered it (its icon is drawn then: it may come from that file) */
 function syncSections() {
@@ -923,11 +935,13 @@ tickers.add(dt => { if (!state.setOpen) return; secInd.step(dt); $('#secInd').st
 sheet.addEventListener('click', e => {
   const sec = e.target.closest('[data-sec]'); if (sec) { if (sec.dataset.sec !== secOn) { showSection(sec.dataset.sec); SH.sound('tab_switch'); } return; }
   const sb = e.target.closest('.seg button'); if (sb) { const s = sb.parentElement; if (sb.classList.contains('on')) return; $$('button', s).forEach(x => x.classList.toggle('on', x === sb)); placeSeg(s); userSet(s.dataset.key); applySetting(s.dataset.key, sb.dataset.v); return; }
+  const wk = e.target.closest('[data-wskin]'); if (wk) { $$('[data-wskin]', sheet).forEach(x => x.classList.toggle('on', x === wk)); SH.setSetting('widgetSkin', wk.dataset.wskin); if (state.settings.widgetMode !== 'full') { SH.setSetting('widgetMode', 'full'); $$('.seg[data-key=widgetMode] button', sheet).forEach(x => x.classList.toggle('on', x.dataset.v === 'full')); } SH.call('widget_update', { widgetMode: 'full', widgetSkin: wk.dataset.wskin }); SH.sound('tab_switch'); return; }
   const ws = e.target.closest('.toggle[data-wstat]'); if (ws) {
     ws.classList.toggle('on'); const list = $$('.toggle[data-wstat]', sheet).filter(x => x.classList.contains('on')).map(x => x.dataset.wstat);
     if (!list.length) { ws.classList.add('on'); toast(SH.t('The widget needs at least one stat.')); return; }
     SH.setSetting('widgetStats', list); return;
   }
+  const lc = e.target.closest('[data-look-id]'); if (lc) { $$('.lkc', sheet).forEach(x => x.classList.toggle('on', x === lc)); applySetting('uiLook', lc.dataset.lookId); return; }
   const t = e.target.closest('.toggle[data-key]'); if (t) { t.classList.toggle('on'); userSet(t.dataset.key); applySetting(t.dataset.key, t.classList.contains('on')); return; }
   const swc = e.target.closest('#swCustom'); if (swc) {
     $$('.swatch', sheet).forEach(x => x.classList.toggle('on', x === swc)); const row = $('#cpickRow');
@@ -940,6 +954,8 @@ sheet.addEventListener('click', e => {
   const tool = e.target.closest('[data-tool]'); if (tool) { SH.call('run_tool', tool.dataset.tool).then(r => r === undefined ? toast(SH.t('This only works inside the app.')) : !r && toast(SH.t('Windows could not open that tool.'))); return; }
   const act = e.target.closest('[data-act]'); if (act) runAct(act.dataset.act);
 });
+const HOME_URL = 'https://github.com/AlanZChina/pc-glance';
+const EDITION = () => state.edition || '1.2.0';
 async function runAct(a) {
   if (a === 'admin') askAdmin(true);
   else if (a === 'checkupd') {
@@ -947,6 +963,7 @@ async function runAct(a) {
     const html = b && b.innerHTML; if (b) { b.disabled = true; b.classList.add('su-busy'); b.innerHTML = `<span class="su-spin"></span>${SH.t('Checking GitHub…')}`; }
     try { await SH.selfUpdate.check(true); } finally { if (b && b.isConnected) { b.disabled = false; b.classList.remove('su-busy'); b.innerHTML = html; } }
   }
+  else if (a === 'source' || a === 'releases') { const u = HOME_URL + (a === 'releases' ? '/releases' : ''); if (await SH.call('open_url', u) === undefined) window.open(u); }
   else if (a === 'github') { if (await SH.call('open_url', 'https://github.com/estebanarosemena/StellarHub') === undefined) window.open('https://github.com/estebanarosemena/StellarHub'); }
   else if (a === 'freesound') { const u = 'https://freesound.org/people/unfa/sounds/565131/'; if (await SH.call('open_url', u) === undefined) window.open(u); }
   else if (a === 'jcsounds') { const u = 'https://opengameart.org/content/jc-sounds-ui-utility-pack-vol-1'; if (await SH.call('open_url', u) === undefined) window.open(u); }
@@ -1040,6 +1057,7 @@ function setColorMode(v) {
   applySetting('colorMode', v);
   const s = $('.seg[data-key="colorMode"]', sheet); if (s) { $$('button', s).forEach(x => x.classList.toggle('on', x.dataset.v === v)); placeSeg(s); }
 }
+SH.applySetting = (k, v) => applySetting(k, v);
 /* a setting the user changed here, by hand (a click, a key, the controller, a slider let go): js/pcfit.js remembers it and
    never changes it for them. Not for what the code sets (Reset this section, Undo, the recommended settings). */
 function userSet(key) { SH.emit('setting:user', { key }); }
@@ -1050,6 +1068,7 @@ function applySetting(key, val) {
   if (['theme', 'density', 'corners', 'twinkle', 'shooting', 'quickActions', 'countUp'].includes(key)) applyLook();
   if (key === 'zoom') applyZoom();
   if (key === 'colorMode') SH.applyMode();
+  if (key === 'uiLook') { SH.setSetting(key, val); applyLook(); requestAnimationFrame(() => { dispatchEvent(new Event('resize')); sheet.querySelectorAll('.seg').forEach(placeSeg); }); }
   if (key === 'startWithWindows') SH.call('set_autostart', !!val).then(r => { if (r === false) toast(autostartRefused()); });
   if (key === 'teleRate' && SH.tele.setRate) SH.tele.setRate(+val);
   if (key === 'registryCleaner' && val) toast(SH.t('The Registry tab is now in Super Optimizer. Every fix is backed up; you can restore it from Settings > Backups and restore.'));
@@ -1260,6 +1279,7 @@ SH.relaunchAdmin = async (ticket, o = {}) => {
 };
 /* the mode pill's note, the palette and the Turn on buttons open this session as administrator; always: the Settings
    switch "Always open as administrator" was just turned on */
+SH.askAdmin = () => askAdmin(true);
 async function askAdmin(direct, always = false) {
   if (state.admin || !SH.has('admin')) return; if (!direct && !noteShown) { showNote(); return; }
   hideNote();
@@ -1320,6 +1340,13 @@ function placeToasts() {
   const room = innerWidth - TOAST_EDGE - band - TOAST_GAP;
   const bottom = innerHeight - r.bottom;
   let at;
+  if (r.top < innerHeight / 2) {   /* the menu is in the top bar: toasts have the bottom right corner */
+    box.style.setProperty('--tb', `${hints ? Math.round(innerHeight - hints.top + 10) : TOAST_EDGE}px`); box.style.removeProperty('--tl');
+    box.style.setProperty('--tw', `${Math.floor(Math.min(TOAST_W, innerWidth - 2 * TOAST_EDGE))}px`);
+    toastRoom = { at: 'side', max: 999, n: MAX_TOASTS, dh: 0 }; box.dataset.at = 'side';
+    if (ROOT.dataset.toasts !== 'side') { ROOT.dataset.toasts = 'side'; dispatchEvent(new Event('resize')); }
+    fitToasts(); return;
+  }
   if (room >= TOAST_MIN) {
     at = 'side';
     /* above the dock's top only where the last icon's tooltip can't be: else they stay in the dock's band */
@@ -1431,7 +1458,7 @@ SH.toast = toast;
 /* A popover above it says how, and "Report on GitHub" opens a new issue in the browser. It is a dialog like the
    others (gamepad.js OVERLAYS / MODALS, sounds.js MODALS): focus trap, B or Esc or a click outside closes it. */
 SH.icons.add({ bugreport: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8v5M12 16.25v.01"/>' });
-const BUG_URL = 'https://github.com/estebanarosemena/StellarHub/issues/new';
+const BUG_URL = HOME_URL + '/issues/new';
 const bugBtn = $('#bugBtn');
 let bugPop = null;
 function bugClose() {
@@ -1561,9 +1588,9 @@ SH.boot = async () => {
   SH.call('phase', 'info + pc_info loaded');
   if (info && info.caps) SH.setCaps(info.caps);   /* 4.0.0: what this system has (applyCaps, if it hides anything) */
   if (pc && pc.components) { Object.assign(SH.PC, pc); SH.PC.real = true; }
-  if (info) { state.version = info.version; state.codename = info.codename || ''; state.portable = !!info.portable; state.adminTask = info.adminTask !== false; const ver = $('#sheet nav .ver'); if (ver) ver.textContent = `StellarHub ${info.version}${state.codename ? ' · ' + state.codename : ''}`;
+  if (info) { state.version = info.version; state.edition = info.edition; state.codename = info.codename || ''; state.portable = !!info.portable; state.adminTask = info.adminTask !== false; const ver = $('#sheet nav .ver'); if (ver) ver.textContent = `PC Glance ${EDITION()}`;
     /* the version in a corner of every view, small: support screenshots always say which one it is */
-    const vt = $('#verTag'); if (vt) vt.textContent = `v${info.version}${state.codename ? ' · ' + state.codename : ''}${state.portable ? ' · ' + SH.t('portable') : ''}`; if (info.admin) { state.admin = true; paintMode(); $('#modePill').classList.add('admin'); $('#modeTxt').textContent = SH.t('Administrator mode'); } }
+    const vt = $('#verTag'); if (vt) vt.textContent = `v${EDITION()}${state.portable ? ' · ' + SH.t('portable') : ''}`; if (info.admin) { state.admin = true; paintMode(); $('#modePill').classList.add('admin'); $('#modeTxt').textContent = SH.t('Administrator mode'); } }
   /* sample mode: the pretend administrator copy js/admin-resume.js reloads into */
   if (!info) { let fake = false; try { fake = !!sessionStorage.getItem('sh.sampleAdmin'); } catch {} if (fake) { state.admin = true; paintMode(); $('#modePill').classList.add('admin'); $('#modeTxt').textContent = SH.t('Administrator mode'); } }
   /* opened as administrator from the prompt: back to where the user was (and what they asked for) */

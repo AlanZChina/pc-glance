@@ -91,7 +91,7 @@ class Chart {
       if (s.dash) ctx.setLineDash(s.dash); ctx.stroke(); ctx.setLineDash([]);
       if (s.fill) {
         ctx.lineTo(w + step, B); ctx.lineTo(-step, B); ctx.closePath();
-        const g = ctx.createLinearGradient(0, top, 0, B); g.addColorStop(0, rgba(col, .26)); g.addColorStop(1, rgba(col, 0)); ctx.fillStyle = g; ctx.fill();
+        const g = ctx.createLinearGradient(0, top, 0, B); g.addColorStop(0, rgba(col, .26)); g.addColorStop(1, rgba(col, document.documentElement.dataset.look ? .26 : 0)); ctx.fillStyle = g; ctx.fill();
       }
     });
     ctx.restore();
@@ -750,7 +750,7 @@ R.battery = (el, t) => {
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w * clamp01(rv.v), h); ctx.clip();
       ctx.beginPath(); data.forEach((p, i) => i ? ctx.lineTo(i * st, y(p.c)) : ctx.moveTo(0, y(p.c)));
       ctx.strokeStyle = C.accent2; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
-      ctx.lineTo(w, B); ctx.lineTo(0, B); ctx.closePath(); const g = ctx.createLinearGradient(0, 6, 0, B); g.addColorStop(0, rgba(C.accent2, .22)); g.addColorStop(1, rgba(C.accent2, 0)); ctx.fillStyle = g; ctx.fill();
+      ctx.lineTo(w, B); ctx.lineTo(0, B); ctx.closePath(); const g = ctx.createLinearGradient(0, 6, 0, B); g.addColorStop(0, rgba(C.accent2, .22)); g.addColorStop(1, rgba(C.accent2, document.documentElement.dataset.look ? .22 : 0)); ctx.fillStyle = g; ctx.fill();
       ctx.restore();
       K.ticks(ctx, 0, 6, B, 4, 100, 0, v => Math.round(v) + '%'); K.xlabels(ctx, 0, w, h, batLeft, _t('now'));
     },

@@ -18,6 +18,7 @@ CPU and motherboard groups and reads them on the telemetry's slow thread, at its
 """
 import ctypes
 import os
+import re
 import sys
 import threading
 import time
@@ -117,7 +118,7 @@ def pawnio(fresh=False):
 # ---------------------------------------------------------------- LibreHardwareMonitorLib
 _lock = threading.RLock()
 _st = {"pc": None, "cpus": [], "boards": [], "types": None, "failed": -1e9, "error": None, "unsupported": False,
-       "opened": False, "last": None}
+       "opened": False, "last": None, "board": None, "listed": False}
 
 
 def _log(*a):
@@ -162,6 +163,19 @@ def pick_fan(readings):
     return None
 
 
+_CORE = re.compile(r"\bcore #\d+$", re.I)
+
+
+def board_view(cpu_temps, fans, temps):
+    """What the home page shows of all this: every fan that turns, every plausible temperature of the board, and the
+    hottest big (P) and small (E) core. A header with nothing on it answers 0 rpm; an input with no sensor a silly number."""
+    cores = [(n, v) for n, v in cpu_temps if _CORE.search(n or "") and rank(n) is not None and _ok(v)]
+    hot = lambda c: max((round(v) for n, v in cores if n.lower().startswith(c)), default=None)  # noqa: E731
+    return {"fans": [[n, round(v)] for n, v in fans if v is not None and 100 < v < 20000][:10],
+            "temps": [[n, round(v)] for n, v in temps if v is not None and 10 < v < 120][:10],
+            "hotBig": hot("p-"), "hotSmall": hot("e-"), "hot": max((round(v) for _n, v in cores), default=None)}
+
+
 def _fail(e):
     _st.update(failed=time.monotonic(), error=f"{type(e).__name__}: {e}"[:300])
     _log("unavailable:", _st["error"])
@@ -197,17 +211,24 @@ def _open():
 def _sample():
     """(°C, fan rpm) from the open Computer."""
     T = _st["types"]
-    temps, fans = [], []
+    temps, fans, btemps = [], [], []
+    num = lambda s: (str(s.Name), None if s.Value is None else float(s.Value))  # noqa: E731
     for h in _st["cpus"]:
         h.Update()
-        temps += [(str(s.Name), s.Value) for s in h.Sensors if s.SensorType == T.Temperature]
+        temps += [num(s) for s in h.Sensors if s.SensorType == T.Temperature]
     for b in _st["boards"]:
         b.Update()
         for sub in b.SubHardware:  # the Super I/O chip(s)
             sub.Update()
-            fans += [(str(s.Name), s.Value) for s in sub.Sensors if s.SensorType == T.Fan]
-    return pick_cpu([(n, None if v is None else float(v)) for n, v in temps]), \
-        pick_fan([(n, None if v is None else float(v)) for n, v in fans]), bool(temps)
+            fans += [num(s) for s in sub.Sensors if s.SensorType == T.Fan]
+            btemps += [num(s) for s in sub.Sensors if s.SensorType == T.Temperature]
+    _st["board"] = (time.monotonic(), board_view(temps, fans, btemps))
+    if not _st["listed"]:  # once per start, in the log: what this board calls its sensors
+        _st["listed"] = True
+        _log("chips:", [str(s.Name) for b in _st["boards"] for s in b.SubHardware])
+        for what, l in (("processor", temps), ("fans", fans), ("board", btemps)):
+            _log(what + ":", ", ".join(f"{n} {'-' if v is None else round(v, 1)}" for n, v in l))
+    return pick_cpu(temps), pick_fan(fans), bool(temps)
 
 
 def read():
@@ -236,6 +257,12 @@ def read():
             return None, None
         _st["last"] = (time.monotonic(), t)
         return t, fan
+
+
+def peek_board(max_age=8.0):
+    """The motherboard's fans and temperatures from the last reading (board_view), if recent."""
+    b = _st["board"]
+    return b[1] if b and time.monotonic() - b[0] < max_age else None
 
 
 def _close_locked():

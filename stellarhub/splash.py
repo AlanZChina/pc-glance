@@ -477,6 +477,70 @@ class _Card:
         return self._status[1]
 
 
+class _EzCard:
+    """EZTECH's start screen: a plain card, light or dark as the window will be, with the logo, the status line and a short line that runs while
+    things load. Drawn in a few milliseconds, so nothing has to be kept on disk."""
+
+    @staticmethod
+    def _look():
+        """(light, the running line's colour) from the settings and Windows' own light or dark, read directly: this runs
+        before the rest of the program is loaded."""
+        light, line = False, (10, 132, 255, 255)
+        try:
+            import json
+            from . import paths
+            try:
+                with open(os.path.join(paths.data_dir(), "settings.json"), encoding="utf-8") as fh:
+                    st = json.load(fh)
+            except (OSError, ValueError):
+                st = {}
+            look = st.get("uiLook") or "simple"
+            if look in ("simple", "real"):
+                c = st.get("colorMode")
+                if c not in ("light", "dark"):
+                    import winreg
+                    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+                        c = "light" if winreg.QueryValueEx(k, "AppsUseLightTheme")[0] else "dark"
+                light = c == "light"
+            else:
+                light = look in ("cute", "ink", "toon", "west")
+                line = (255, 209, 25, 255) if not light else (0, 113, 227, 255)
+        except Exception as e:
+            print("splash look:", e, flush=True)
+        return light, line
+
+    def __init__(self, scale):
+        s = self.s = scale
+        self.light, self.line = self._look()
+        self.text = (81, 81, 87, 255) if self.light else (184, 190, 199, 255)
+        W, H = self.size = (int(440 * s), int(230 * s))
+        big = Image.new("RGBA", (W * 3, H * 3), (0, 0, 0, 0))
+        ImageDraw.Draw(big).rounded_rectangle((3, 3, W * 3 - 4, H * 3 - 4), radius=int(18 * s * 3), fill=(255, 255, 255, 255) if self.light else (28, 28, 30, 255), outline=(214, 214, 220, 255) if self.light else (62, 62, 66, 255), width=max(3, int(3 * s)))
+        self.base = big.convert("RGBa").resize((W, H), Image.LANCZOS).convert("RGBA")
+        from .tray import wordmark
+        w = wordmark(int(232 * s), (29, 29, 31, 255)) if self.light else wordmark(int(232 * s))
+        self.base.alpha_composite(w, ((W - w.width) // 2, int(50 * s)))
+        self.small, self.cjk = _font("segoeui.ttf", int(15 * s)), _font("msyh.ttc", int(15 * s))
+        self.bar = (int(104 * s), int(190 * s), int(336 * s), max(2, round(3 * s)))
+        ImageDraw.Draw(self.base).rectangle((self.bar[0], self.bar[1], self.bar[2], self.bar[1] + self.bar[3] - 1), fill=(228, 228, 233, 255) if self.light else (58, 58, 62, 255))
+
+    def _ring_maps(self):
+        pass
+
+    def frame(self, t, status):
+        im = self.base.copy()
+        d = ImageDraw.Draw(im)
+        x0, y, x1, h = self.bar
+        w = (x1 - x0) * .34
+        u = (t / 1.5) % 1.0
+        a = x0 - w + (x1 - x0 + w) * (u * u * (3 - 2 * u))
+        if a + w > x0 + 1 and a < x1 - 1:
+            d.rectangle((max(x0, a), y, min(x1, a + w), y + h - 1), fill=self.line)
+        if status:
+            d.text((self.size[0] // 2, int(158 * self.s)), status, font=self.cjk if any(ord(c) > 0x2E7F for c in status) else self.small, fill=self.text, anchor="mm")
+        return im
+
+
 class _CardCache:
     """The card's static scene, its moons and the ring's maps, kept in the local data folder (one file per scale) so
     that only the first start of a version draws them. A plain file of raw pixels: a header (JSON: what it was drawn
@@ -754,7 +818,7 @@ def _run(ready):
         _state["adopting"] = True
         info = adopt[1]
         scale, pos, epoch = info["s"], (info["x"], info["y"]), info["e"]
-        card = _Card(scale)
+        card = _EzCard(scale)
         try:  # the ring's light is ready before the first frame, as it is on the card being replaced
             card._maps_thread = None
             card._ring_maps()
@@ -768,7 +832,7 @@ def _run(ready):
         except Exception:
             dpi = 96
         scale = dpi / 96
-        card = _Card(scale)
+        card = _EzCard(scale)
         wa = wt.RECT()
         u32.SystemParametersInfoW(0x0030, 0, ctypes.byref(wa), 0)  # work area of the primary monitor
         W, H = card.size

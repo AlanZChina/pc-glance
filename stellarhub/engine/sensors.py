@@ -239,6 +239,20 @@ def peek_fan(max_age=8.0):
     return _fan["val"] if time.monotonic() - _fan["at"] < max_age else None
 
 
+def peek_board():
+    """The motherboard's fans and temperatures (engine/lhm.py) if they were read a moment ago, or None. Never reads."""
+    import sys
+    lhm = sys.modules.get(__package__ + ".lhm")
+    peek = getattr(lhm, "peek_board", None)      # another thread may be importing it right now
+    return peek() if peek else None
+
+
+def board():
+    """Reads them when no question about the processor's temperature already did (slow thread only)."""
+    if peek_board() is None or time.monotonic() - _fan["at"] > 3:
+        direct()
+
+
 def close():
     """Lets go of LibreHardwareMonitorLib's Computer, if it was ever loaded (the telemetry stops: quit)."""
     import sys

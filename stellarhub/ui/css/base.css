@@ -167,14 +167,17 @@ body.frameless .top{padding-right:10px}
 @font-face{font-family:'UnbZero';src:url(../fonts/unbounded-zero.woff2) format('woff2');font-weight:200 900;font-display:block;unicode-range:U+0030}
 .brand{display:flex;align-items:center;gap:10px;font:500 15px var(--display);letter-spacing:-.01em;justify-self:start;cursor:pointer}
 .brand svg{width:26px;height:26px;transition:transform calc(700ms*var(--f)) cubic-bezier(.2,.9,.25,1)}
-.brand:hover svg{transform:rotate(-30deg)}
+.brand svg.ez{width:auto;height:27px;margin-bottom:-5px} .brand:hover svg{transform:none}
+#boot svg.ez{width:210px;height:auto;color:inherit;overflow:visible}
+.about-h svg.ez{width:104px;height:auto} .ab-n{font:700 26px/1.2 var(--display);letter-spacing:-.02em;margin-bottom:10px} .ab-n span{font-size:15px;font-weight:500;color:var(--mute);margin-left:10px;letter-spacing:0}
+.brand .bn{font:600 13px/1 var(--text);letter-spacing:0;font-style:normal;color:var(--mute);white-space:nowrap;padding-left:10px;border-left:1px solid var(--line2)}
 .search{width:min(480px,36vw);height:38px;border-radius:999px;background:var(--raise);border:1px solid var(--line);
   display:flex;align-items:center;gap:10px;padding:0 8px 0 14px;color:var(--mute);
   transition:transform calc(160ms*var(--f)) var(--e-snap),background-color calc(160ms*var(--f)),border-color calc(160ms*var(--f))}
 .search:hover{background:var(--raise2);border-color:var(--line2);color:var(--ink)}
 .search:active{transform:scale(.975)}
 .kbd{margin-left:auto;font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--mute)}
-.right{justify-self:end;display:flex;justify-content:flex-end;align-items:center;gap:8px;position:relative}
+.right{grid-column:3;justify-self:end;display:flex;justify-content:flex-end;align-items:center;gap:8px;position:relative}
 
 /* custom frame: window buttons and resize edges (inside the app only) */
 .winctl{display:none;align-items:center;gap:2px;margin-left:6px;padding-left:10px;border-left:1px solid var(--line);height:26px}

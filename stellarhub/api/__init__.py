@@ -6,7 +6,7 @@ import json
 import threading
 import time
 
-from .. import CODENAME, VERSION, config, winmgr
+from .. import CODENAME, EDITION, VERSION, config, winmgr
 from ..jssender import Sender
 from ..log import phase
 from .engine_api import EngineApi
@@ -208,7 +208,7 @@ class Api(SettingsApi, MainWindowApi, WidgetApi, TrayPanelApi, EngineApi):
         from ..platform import OS, caps
         # appsLight: Windows' apps theme for Match Windows (light mode, 3.0.0); None when it can't be read
         # platform, caps (4.0.0): the system and what exists on it (stellarhub/platform/caps.py; all True on Windows)
-        return {"version": VERSION, "codename": CODENAME, "admin": config.is_admin(), "portable": config.PORTABLE,
+        return {"version": VERSION, "edition": EDITION, "codename": CODENAME, "admin": config.is_admin(), "portable": config.PORTABLE,
                 "adminTask": elevation.uses_admin_task(), "appsLight": winmgr.system_light(),
                 "platform": OS, "caps": caps.current()}
 
@@ -293,7 +293,7 @@ class Api(SettingsApi, MainWindowApi, WidgetApi, TrayPanelApi, EngineApi):
         their attach(**hooks). emit(event, data) to every window; notify(text, title, on_click) a Windows notification
         from the tray icon (on_click: what a click on it does); is_shown() whether the main window is on screen;
         open_sheet(kind) shows the window and asks the page for that sheet (SH.emit('opensheet', {kind}))."""
-        def notify(text, title="StellarHub", on_click=None):
+        def notify(text, title="PC Glance", on_click=None):
             if self._tray is not None:
                 self._tray.notify(text, title, on_click=on_click)
 

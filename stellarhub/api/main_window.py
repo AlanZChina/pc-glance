@@ -21,6 +21,9 @@ class MainWindowApi:
         winmgr._light[0] = light
         for w in (self._window, self._widget, self._panel):
             if w is not None:
+                if w is self._widget:  # see-through: never painted with the window colour
+                    winmgr._light[0] = bool(light)
+                    continue
                 winmgr.apply_color_mode(w, light, edge=w is not self._window)
         if self._chrome is not None:
             try:
@@ -210,8 +213,8 @@ class MainWindowApi:
         from .. import startup
         win = getattr(self, "_window", None)
         if startup.windows_desktop() or win is None:
-            return platform.get("shell").confirm("StellarHub", msg)
-        return bool(win.create_confirmation_dialog("StellarHub", msg))
+            return platform.get("shell").confirm("PC Glance", msg)
+        return bool(win.create_confirmation_dialog("PC Glance", msg))
 
     def quit(self, force=False):
         """force: the update, the installer or the administrator relaunch asked for it: never ask."""
@@ -353,7 +356,7 @@ class MainWindowApi:
             self.show_main()
             if mod:
                 self._js(f"window.SH && SH.activity && SH.activity.open({json.dumps(mod)}, {{tab: {json.dumps(tab)}}})")
-        self._tray.notify(str(text)[:200], "StellarHub", on_click=open_it)
+        self._tray.notify(str(text)[:200], "PC Glance", on_click=open_it)
         return True
 
     def _win_state(self, *_):

@@ -266,7 +266,7 @@ function floorY() {
     if (s) { const r = rectOf(hints), q = rectOf(s); if (r.height && r.left < q.right && r.right > q.left) y = Math.min(y, r.top); }
     return y;
   }
-  const d = $('#dock'); if (d) { const r = rectOf(d); if (r.height) y = Math.min(y, r.top); }
+  const d = $('#dock'); if (d) { const r = rectOf(d); if (r.height && r.top > innerHeight / 2) y = Math.min(y, r.top); }
   if (hints.classList.contains('on')) { const r = rectOf(hints); if (r.height) y = Math.min(y, r.top); }
   return y;
 }

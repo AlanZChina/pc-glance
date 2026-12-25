@@ -343,18 +343,18 @@ const TMC = { plate: 'rgba(6,10,20,.82)', text: '#E8EDF6', sub: '#9EABC3', sel: 
 const TMC_DARK = { ...TMC };
 function mapColors() {
   const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
-  if (document.documentElement.dataset.mode !== 'light') { Object.assign(TMC, TMC_DARK); return; }
+  if (document.documentElement.dataset.mode !== 'light') { Object.assign(TMC, TMC_DARK, { hatch: v('--deep') || TMC_DARK.hatch }); return; }
   const rgb = h => { const m = /^#([0-9a-f]{6})$/i.exec(h); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)).join(',') : '243,246,251'; };
   const vd = rgb(v('--void'));
   Object.assign(TMC, { plate: `rgba(${rgb(v('--deep'))},.92)`, text: v('--ink') || '#0E1626', sub: v('--mute') || '#475570', sel: v('--ink') || '#0E1626',
-    hatch: '#E3E8F0', hatchLine: 'rgba(30,55,100,.12)', freeEdge: 'rgba(30,55,100,.22)', freeChip: '#C3CCDB', veil: `rgba(${vd},.6)`, veil0: `rgba(${vd},0)` });
+    hatch: v('--deep') || '#E3E8F0', hatchLine: 'rgba(30,55,100,.12)', freeEdge: 'rgba(30,55,100,.22)', freeChip: '#C3CCDB', veil: `rgba(${vd},.6)`, veil0: `rgba(${vd},0)` });
 }
 function fillLeaf(ctx, n, x, y, w, h, a) {
   if (w <= .2 || h <= .2 || a <= .01) return;
   const t = typeOf(n); const hi = TM.hiLock || TM.hiType;
   ctx.globalAlpha = a * (hi && t !== hi ? .12 : 1);
   if (n.free) {
-    if (!hatch) { const c = document.createElement('canvas'); c.width = c.height = 10; const g = c.getContext('2d'); g.fillStyle = TMC.hatch; g.fillRect(0, 0, 10, 10); g.strokeStyle = TMC.hatchLine; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-2, 12); g.lineTo(12, -2); g.stroke(); hatch = ctx.createPattern(c, 'repeat'); }
+    if (!hatch) { mapColors(); const c = document.createElement('canvas'); c.width = c.height = 10; const g = c.getContext('2d'); g.fillStyle = TMC.hatch; g.fillRect(0, 0, 10, 10); g.strokeStyle = TMC.hatchLine; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-2, 12); g.lineTo(12, -2); g.stroke(); hatch = ctx.createPattern(c, 'repeat'); }
     ctx.fillStyle = hatch; ctx.fillRect(x + .5, y + .5, w - 1, h - 1);
     ctx.strokeStyle = TMC.freeEdge; ctx.lineWidth = 1; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2); return;
   }

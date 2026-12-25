@@ -32,7 +32,7 @@ def migrate_store_python_data():
         return
     pkgs = Path(os.environ.get("LOCALAPPDATA") or "") / "Packages"
     try:
-        cands = [pkgs / d.name / "LocalCache" / "Roaming" / "StellarHub" for d in os.scandir(pkgs)
+        cands = [pkgs / d.name / "LocalCache" / "Roaming" / "PC Glance" for d in os.scandir(pkgs)
                  if d.name.startswith("PythonSoftwareFoundation.Python.")]
     except OSError:
         return

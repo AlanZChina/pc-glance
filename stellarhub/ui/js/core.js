@@ -18,8 +18,9 @@ const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- state and settings ---------- */
 const DEFAULTS = {
+  uiLook: 'real', look3d: false, widgetMatch: true, /* a whole look of its own (css/looks.css). real: the colours of simple, with the parts of this PC in 3D on Home (js/home/hw3d.js). look3d: this PC has been shown it once */
   theme: 'deep', accent: '#FF7A66', accent2: '#9ED6FF', zoom: 'auto', intensity: reduceMQ.matches ? 'min' : 'max',
-  stars: true, camera: true, parallax: true, homeVariant: 'bento', adminHints: true, trayOnClose: true,
+  stars: true, camera: true, parallax: true, homeVariant: 'now', adminHints: true, trayOnClose: true,
   startWithWindows: false, autoUpdate: true, autoUpdateFeatures: true, skipVersion: '', language: 'auto', density: 'comfortable',
   sounds: true, soundVolume: .4, soundUi: true, soundAlerts: true, soundTasks: true, soundSystem: true,
   widgetStats: ['cpu', 'gpu', 'gpuTemp', 'ram', 'down', 'ping'], widgetLayout: 'grid',
@@ -110,7 +111,22 @@ function capsHas(c, key) {
   const m = c.modules || {};
   return Object.prototype.hasOwnProperty.call(m, key) ? !!m[key] : !!(c.features || {})[key];
 }
-const has = key => capsHas(caps, key);
+/* 本改版（EZTECH）只留三样：首页、软件、清理。GONE：从界面拿掉的模块和设置；KEEP：留下的模块各留哪几页；
+   GROUPS：下面一栏的入口，一个入口里的几页共用一个标题和一排标签 [模块, 页, 标签名, 一句说明] */
+const GONE = new Set(['monitor', 'monitor.health', 'drivers', 'hangar', 'privacy', 'benchmark', 'tester', 'autopilot', 'profiles', 'power', 'settings.tools', 'privacy.persistence', 'selfUpdate']);
+const KEEP = { tools: ['list'], updater: ['overview'], remover: ['programs'], storage: ['map', 'largest'], optimizer: ['clean'] };
+const GROUPS = [
+  { id: 'soft', name: 'Software', icon: 'apps', items: [
+    ['tools', 'list', 'Recommended', 'Free open-source tools from GitHub. New ones are looked for every week.'],
+    ['updater', 'overview', 'Updates', 'See which of your programs have a new version.'],
+    ['remover', 'programs', 'Uninstall', 'Remove a program together with what it leaves behind.']] },
+  { id: 'clean', name: 'Cleanup', icon: 'broom', items: [
+    ['optimizer', 'clean', 'Clear junk', 'Temporary files and caches. Nothing is deleted before you have seen it.'],
+    ['storage', 'map', 'What fills the disk', 'What takes up your drive: the bigger the block, the more it takes.'],
+    ['storage', 'largest', 'Largest files', 'What takes up your drive: the bigger the block, the more it takes.']] },
+];
+const groupOf = id => GROUPS.find(g => g.items.some(x => x[0] === id));
+const has = key => !GONE.has(key) && capsHas(caps, key);
 function capsList(list, c = caps) {
   const out = [];
   for (const id of list) {
@@ -272,6 +288,8 @@ async function loadSettings() {
   if (window.SH && SH.pcfit) { try { SH.pcfit.migrate(saved, inApp); } catch (e) { console.error(e); } }
   /* the weekly report (3.0.0) replaces Scheduled Tasks' weekly notification: someone who had turned that one off starts
      with the report off too (nothing is saved: settings.py weekly_report_on reads it the same way, until a choice is made) */
+  /* the 3D look came with 1.2: everyone sees it once, whatever was chosen before; the widget stays as it is */
+  if (isObj(saved) && !saved.look3d) { state.settings.uiLook = 'real'; state.settings.look3d = true; if (inApp) call('settings_set', { uiLook: 'real', look3d: true }); }
   settingsRead = true;
   if (isObj(saved) && typeof saved.weeklyReport !== 'boolean' && isObj(saved.autopilotNotify) && saved.autopilotNotify.weekly === false) state.settings.weeklyReport = false;
   /* before 2.0.0 "sounds" was one off-by-default chime for finished tasks, and its false was saved in nearly every
@@ -326,8 +344,16 @@ function setSetting(key, val) {
 const MODE_Q = (() => { try { const m = new URLSearchParams(location.search).get('mode'); return m === 'light' || m === 'dark' ? m : ''; } catch { return ''; } })();
 const mq = q => { try { return matchMedia(q); } catch { return null; } };
 const lightMQ = mq('(prefers-color-scheme: light)'), forcedMQ = mq('(forced-colors: active)');
+/* Looks (modified version): each has its own colours, fonts, shapes and menu (css/looks.css, html[data-look]). mode: the one it
+   is drawn for ('' follows the Mode setting); a, b: its two accents [dark, light]. */
+const LOOKS = { real: { mode: '', a: ['#0A84FF', '#0071E3'], b: ['#30D158', '#248A3D'] }, steel: { mode: 'dark', a: ['#FF961E'], b: ['#E9EDF2'] }, simple: { mode: '', a: ['#0A84FF', '#0071E3'], b: ['#30D158', '#248A3D'] },
+  cute: { mode: 'light', a: ['', '#CF4436'], b: ['', '#2F74B5'] }, pixel: { mode: 'dark', a: ['#FFE14D'], b: ['#41A6F6'] },
+  ink: { mode: 'light', a: ['', '#B3261E'], b: ['', '#3F6B66'] }, toon: { mode: 'light', a: ['', '#D92A25'], b: ['', '#1567B3'] },
+  west: { mode: 'light', a: ['', '#8E1F14'], b: ['', '#2F5D62'] }, batik: { mode: 'dark', a: ['#E3A83B'], b: ['#7DBBD0'] } };
+const lookOf = () => LOOKS[state.settings.uiLook] ? state.settings.uiLook : 'real', cssLook = l => l === 'real' ? 'simple' : l;
 function resolveMode() {
   if (MODE_Q) return MODE_Q;
+  if (lookOf() && LOOKS[lookOf()].mode && !(forcedMQ && forcedMQ.matches)) return LOOKS[lookOf()].mode;
   if (forcedMQ && forcedMQ.matches) return 'dark';
   const c = state.settings.colorMode;
   if (c === 'light' || c === 'dark') return c;
@@ -386,16 +412,17 @@ function themeName(id, mode) {
 let toldLight = null;
 function applyMode(o = {}) {
   const mode = resolveMode(), st = state.settings, was = ROOT.dataset.mode;
-  const a = st.accent || DEFAULTS.accent, b = st.accent2 || DEFAULTS.accent2;
+  const look = lookOf(), lk = LOOKS[look], ix = mode === 'light' ? 1 : 0;
+  const a = lk ? lk.a[ix] || lk.a[0] : st.accent || DEFAULTS.accent, b = lk ? lk.b[ix] || lk.b[0] : st.accent2 || DEFAULTS.accent2;
   const set = () => {
-    ROOT.dataset.mode = mode;
+    ROOT.dataset.mode = mode; ROOT.dataset.look = cssLook(look); if (look === 'real') ROOT.dataset.hw = '3d'; else delete ROOT.dataset.hw;
     ROOT.style.setProperty('--brand', a); ROOT.style.setProperty('--brand2', b);
     ROOT.style.setProperty('--accent', tone(a, mode)); ROOT.style.setProperty('--accent2', tone(b, mode));
   };
   /* a real switch (not the first paint) cross-fades the whole window in 250 ms x --f; at intensity min it is instant */
   const fade = was && was !== mode && o.fade !== false && SH.booted && effInt() !== 'min' && typeof document.startViewTransition === 'function' && !document.hidden;
   if (fade) { try { document.startViewTransition(() => { set(); emit('look'); }); } catch { set(); } } else set();
-  try { localStorage.setItem('sh.mode', mode); localStorage.setItem('sh.cmode', st.colorMode || 'system'); localStorage.setItem('sh.theme', THEMES.includes(st.theme) ? st.theme : 'deep'); } catch {}
+  try { localStorage.setItem('sh.look', cssLook(look)); localStorage.setItem('sh.mode', mode); localStorage.setItem('sh.cmode', st.colorMode || 'system'); localStorage.setItem('sh.theme', THEMES.includes(st.theme) ? st.theme : 'deep'); } catch {}
   if (!o.quiet && !fade) emit('look');
   const light = mode === 'light';
   if (light !== toldLight && !o.noEngine) { toldLight = light; call('set_color_mode', light); }
@@ -712,7 +739,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 /* ---------- icons (24×24 stroke) ---------- */
 const P = {
-  home: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(-22 12 12)"/>',
+  home: '<path d="M4 11.2 12 4.500l8 6.700V19a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19z"/><path d="M9.700 20.500v-5.800h4.600v5.800"/>',
+  apps: '<rect x="4" y="4" width="7" height="7" rx="1.600"/><rect x="4" y="13" width="7" height="7" rx="1.600"/><rect x="13" y="13" width="7" height="7" rx="1.600"/><path d="M16.500 3.800v6.400M13.300 7l3.200 3.200L19.700 7"/>',
   monitor: '<path d="M3 12h3.5l2.5-6 4 12 2.5-6H21"/>',
   drivers: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><path d="M12 9v6m-2.5-2.5L12 15l2.5-2.5"/>',
   remover: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/>',
@@ -741,7 +769,7 @@ const P = {
   speaker: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
   camera: '<rect x="3" y="6.5" width="13" height="11" rx="2"/><path d="m16 10.5 5-3v9l-5-3"/>',
   mouse: '<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/>',
-  broom: '<path d="m14 4 6 6M12.5 8.5 4 17l3 3 8.5-8.5"/><path d="M15.5 8.5 11 4"/>',
+  broom: '<path d="M19.500 3.500 13.200 9.800"/><path d="M10.200 8.600 15.400 13.800"/><path d="M10.200 8.600C8 11.500 5.800 12.600 3.500 13.200L10.800 20.500C11.400 18.200 12.500 16 15.400 13.800"/><path d="M6.200 15.900 8.600 13.500M8.500 18.200 11 15.700"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
   chev: '<path d="m9 6 6 6-6 6"/>', chevd: '<path d="m6 9 6 6 6-6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
@@ -849,11 +877,12 @@ const MODS0 = [
     tabs: [['programs', 'Programs'], ['batch', 'Batch'], ['watch', 'Watched install'], ['quarantine', 'Quarantine'], ['history', 'History']] },
   { id: 'updater', name: 'Program Updater', icon: 'updater', desc: 'Programs, Windows, Store and components up to date, in a single queue.',
     tabs: [['overview', 'Overview'], ['apps', 'Programs'], ['windows', 'Windows'], ['store', 'Store'], ['runtimes', 'Components'], ['dev', 'Development']] },
+  { id: 'tools', name: 'Recommended software', icon: 'apps', real: true, desc: 'Free open-source tools from GitHub. New ones are looked for every week.', tabs: [['list', 'Recommended']] },
   { id: 'hangar', name: 'App Hangar', icon: 'hangar', real: true, desc: 'Pick the apps you want and install them all at once.',
     tabs: [['catalog', 'Catalog'], ['kits', 'Kits'], ['queue', 'Queue'], ['history', 'History']] },
-  { id: 'storage', name: 'Storage Checker', icon: 'storage', desc: 'What every folder on your drives takes up, on a map you can explore.',
+  { id: 'storage', name: 'Space used', icon: 'storage', desc: 'What every folder on your drives takes up, on a map you can explore.',
     tabs: [['map', 'Map'], ['tree', 'Folders'], ['types', 'File types'], ['largest', 'Largest'], ['duplicates', 'Duplicates'], ['compare', 'Compare']] },
-  { id: 'optimizer', name: 'Super Optimizer', icon: 'optimizer', desc: 'Clean, repair and speed up Windows. Always with a restore point and undo.',
+  { id: 'optimizer', name: 'Clear junk', icon: 'broom', desc: 'Clean, repair and speed up Windows. Always with a restore point and undo.',
     tabs: [['overview', 'Overview'], ['clean', 'Cleanup'], ['startup', 'Startup'], ['services', 'Services'], ['registry', 'Registry', () => !!state.settings.registryCleaner], ['repair', 'Repair'], ['performance', 'Performance'], ['debloat', 'Debloat']] },
   { id: 'privacy', name: 'Privacy & Security', icon: 'privacy', real: true, desc: 'What can see you, what is open and how well Windows protects you.',
     tabs: [['overview', 'Overview'], ['permissions', 'App permissions'], ['protection', 'Protection'], ['network', 'Network'], ['tracking', 'Tracking'], ['persistence', 'Auto-starts']] },
@@ -936,7 +965,7 @@ const acts = new Map(), actDone = new Map();
 let actSeq = 0, actTimer = 0;
 const ACT_GRACE = 1500;  /* ms a bg activity runs before it shows anywhere */
 const actMod = m => ACT_ALIAS[m] || m;
-const actInfo = mod => { const m = MODS.find(x => x.id === mod), x = ACT_EXTRA[mod]; return m ? { name: m.name, icon: m.icon } : x ? { name: t(x.name), icon: x.icon } : { name: String(mod), icon: 'dots' }; };
+const actInfo = mod => { const m = MODS.find(x => x.id === mod), x = ACT_EXTRA[mod], g = groupOf(mod), tab = g && g.items.find(i => i[0] === mod); return m ? { name: tab ? t(tab[2]) : m.name, icon: m.icon } : x ? { name: t(x.name), icon: x.icon } : { name: String(mod), icon: 'dots' }; };
 /* the window is out of sight (in the tray or minimized). Python says so ('window', from Api._tele_refresh) because
    WebView2 can keep document.visibilityState "visible" for a hidden window; document.hidden counts too. */
 let winHidden = false;
@@ -1513,7 +1542,7 @@ window.SH = Object.assign(window.SH || {}, {
   resolveMode, applyMode, tone,
   THEMES, themeName,
   engine, job, activity, logActivity, activityText, fmtUptime, setPending, checkup, Spring, springEase, EASE, anim, assemble, tickers, fmt1, fmtInt, fmtPct, fmtLocalDate, PCT_SP, fmtBytes, countUp, rollNumber, fitText, esc,
-  ic, icons, emptyState, emptyArt, ago, lastRun, onScreen, autoAnalyze, chartKit, PC, MODS, modById, registry, module, homeVariant, actions,
+  ic, icons, emptyState, emptyArt, ago, lastRun, onScreen, autoAnalyze, chartKit, PC, MODS, modById, registry, module, homeVariant, actions, GROUPS, KEEP, groupOf, lookId: lookOf, hw3d: () => lookOf() === 'real' && !SH.no3d,
   sortable,
   go: () => {}, toast: () => {}, openComponent: () => {}, sfScan, sound,
   /* the window coming in after the start screen, and going away when StellarHub closes, updates or reopens as

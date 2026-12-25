@@ -33,6 +33,7 @@ const DEF = { widgetStats: ['cpu', 'gpu', 'gpuTemp', 'ram', 'down', 'ping'], wid
 SH.widgetSize = conf => {
   const n = Math.max(1, (conf.widgetStats || DEF.widgetStats).filter(k => STATS[k]).length), L = conf.widgetLayout || 'grid';
   if (conf.widgetMode === 'mini') return { w: 46 + n * 96 + 84, h: 38 };
+  if (SH.skins) return SH.skins.size(conf); /* the large version is a skin */
   if (L === 'row') return { w: Math.min(900, 24 + n * 112 + (n - 1) * 6), h: 132 };
   if (L === 'list') return { w: 300, h: 60 + n * 32 };
   const rows = Math.ceil(n / 2); return { w: 400, h: 58 + rows * 64 + (rows - 1) * 6 };
@@ -53,6 +54,12 @@ function build(conf) {
   sb.innerHTML = mini ? '<svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"/></svg>' : '<svg class="i" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l6-6M10 14l-6 6"/></svg>';
   let dot = $('.dot', w); if (mini && !dot) { dot = document.createElement('span'); dot.className = 'dot pywebview-drag-region'; w.prepend(dot); } else if (!mini && dot) dot.remove();
   const nm = k => NAMES[k] || [STATS[k].n, STATS[k].n];
+  if (SH.skins) SH.skins.stop();
+  if (!mini && SH.skins) {
+    w.classList.add('M-skin'); rows = [];
+    SH.skins.mount($('#rows'), keys.filter(k => !/^(cpu|gpu|ram|vram)/.test(k)).map(k => ({ k, n: nm(k)[0], full: nm(k)[1], val: STATS[k].val })), st);
+    return st;
+  }
   $('#rows').innerHTML = keys.map(k => mini
     /* small: the number and its name share a slot; on hover the number slides up and the name appears */
     ? `<div class="c pywebview-drag-region" data-k="${k}" title="${nm(k)[1]}"><span class="n">${ic(STATS[k].ic)}</span><span class="slot"><span class="v">–</span><span class="lab">${nm(k)[0]}</span></span><canvas></canvas></div>`
@@ -106,6 +113,7 @@ function fit() {
 /* min and max window size for what is shown (CSS px; sent to Windows in device px) */
 function limits() {
   const w = $('#w'), n = Math.max(1, rows.length);
+  if (w.classList.contains('M-skin')) return SH.skins.limits();
   if (w.classList.contains('M-mini')) {
     const chrome = 12 + 7 + 10 + 12;
     const had = w.classList.contains('tight');
@@ -130,8 +138,9 @@ function sendLimits() {
   const v = [L.minW, L.minH, L.maxW, L.maxH].map(x => Math.ceil(x * d));
   const key = v.join(','); if (key === limitsSent) return; limitsSent = key;
   /* with the page's scale: macOS / Linux keep them in the window's own (logical) px (Windows uses device px) */
-  SH.call('widget_limits', ...v, d);
+  return SH.call('widget_limits', ...v, d);
 }
+SH.widgetSendLimits = () => Promise.resolve(sendLimits());
 new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.getElementById('w'));
 function draw(r) {
   if (!r.c.offsetParent) return; // small version: no charts
@@ -156,20 +165,21 @@ function draw(r) {
   const gr = ctx.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, col); gr.addColorStop(1, 'transparent');
   ctx.globalAlpha = .22; ctx.fillStyle = gr; ctx.fill(); ctx.globalAlpha = 1;
 }
-function paint(v) { rows.forEach(r => { const [a, b] = r.s.val(v); r.v.innerHTML = a === '—' ? '—' : `${a}<small>${b}</small>`; r.el.classList.toggle('hot', !!r.s.hot(v)); draw(r); }); }
+function paint(v) { if (!rows.length && SH.skins) SH.skins.paint(); rows.forEach(r => { const [a, b] = r.s.val(v); r.v.innerHTML = a === '—' ? '—' : `${a}<small>${b}</small>`; r.el.classList.toggle('hot', !!r.s.hot(v)); draw(r); }); }
 SH.tele.on(paint);
 /* the window fits its content: in the small version the real width is measured (nothing gets cut off) */
 function fitWindow(st) {
   requestAnimationFrame(() => {
     paint(SH.tele.v);
     /* a size the user chose by dragging the edges wins over the automatic one (per mode) */
-    const saved = st['widgetSize_' + (st.widgetMode === 'mini' ? 'mini' : 'full')];
+    const saved = st.widgetMode !== 'mini' && SH.skins ? SH.skins.saved(st) : st['widgetSize_' + (st.widgetMode === 'mini' ? 'mini' : 'full')];
     const L = limits(), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
     let sz;
     if (st.widgetMode === 'mini') sz = { w: saved ? saved[0] : L.comfy, h: 38 };
     else sz = saved ? { w: saved[0], h: saved[1] } : SH.widgetSize(st);
     limitsSent = ''; sendLimits();
     const W = Math.round(clamp(sz.w, L.minW, L.maxW)), H = Math.round(clamp(sz.h, L.minH, L.maxH));
+    if (SH.skins && SH.skins.side.on) { SH.skins.side.fit(W, H); return; }
     SH.call('widget_resize', W, H);
     /* if the window came out smaller than asked (Windows keeps part of the size for its own frame), ask again for the
        difference once: the last row must never be cut off */
@@ -218,7 +228,7 @@ document.querySelectorAll('.wrz').forEach(h => {
     if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); SH.call('widget_drag_resize', h.dataset.edge);
   });
 });
-SH.widgetResized = () => { SH.loadSettings().then(() => paint(SH.tele.v)); };
+SH.widgetResized = () => { SH.loadSettings().then(() => { if (SH.skins) SH.skins.resized(); paint(SH.tele.v); }); };
 /* Python calls this when the theme, accent or animation setting changes */
 SH.lookChanged = async () => {
   await SH.loadSettings(); const st = state.settings, root = document.documentElement;
@@ -229,6 +239,7 @@ SH.lookChanged = async () => {
 };
 SH.widgetApply = conf => { const st = build(Object.assign({}, state.settings, conf)); fitWindow(st); };
 $('#sizeBtn').addEventListener('click', async () => {
+  if (SH.skins && SH.skins.side.on) await SH.skins.side.close();
   const next = state.settings.widgetMode === 'mini' ? 'full' : 'mini';
   state.settings.widgetMode = next; await SH.call('widget_mode', next);
   const w = $('#w'); anim(w, [{ opacity: 1 }, { opacity: 0 }], { d: 120 }).finished.then(() => {

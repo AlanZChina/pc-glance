@@ -170,13 +170,23 @@ def tr(text, **kw):
     Unknown text comes back in English, so a missing translation never breaks anything."""
     if _lang is None:
         _init_from_settings()
-    s = _dict.get(text) or text
+    s = own(_dict.get(text) or text)
     if kw:
         try:
             s = s.format(**kw)
         except (KeyError, IndexError, ValueError):
             s = text.format(**kw)
     return s
+
+
+def own(s):
+    """EZTECH edition: the app's own name wherever a sentence says the original's."""
+    if "StellarHub" not in s or "CC0" in s:
+        return s
+    if _lang == "zh":
+        import re
+        return re.sub(" ?StellarHub ?", "“电脑一眼看”", s)
+    return s.replace("StellarHub", "PC Glance")
 
 
 def tc(context, text, **kw):

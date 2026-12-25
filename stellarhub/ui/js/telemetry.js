@@ -14,6 +14,12 @@ const v = {
   down: 12, up: 1.4, ping: 18, wifiSignal: 82,
   battery: 100, charging: true, batteryPower: 0, batteryHealth: 97, fanCpu: 2600, fanGpu: 38, /* CPU fan in rpm; GPU fan in % (as NVML reports it) */
   uptime: 3 * 3600 + 1240,
+  /* the home page's own readings (engine/glance.py, engine/lhm.py) */
+  coreKinds: [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1], clockBig: 5.3, clockSmall: 4.6, gpuLimit: 250, gpuClockMax: 3.09, gpuMemClock: 13.8, fanGpuRpm: 1470, gpuEnc: 0, gpuDec: 12,
+  ramCommitLimit: 81.5, threadsTotal: 5120, handles: 283216, link: 1201, linkWifi: true,
+  board: { fans: [['CPU Fan', 1180], ['Pump Fan #1', 2240], ['System Fan #1', 840], ['System Fan #2', 860], ['System Fan #3', 905]], temps: [['CPU Core', 62], ['System', 38], ['VRM MOS', 54], ['Chipset', 49]], hotBig: 71, hotSmall: 66, hot: 71 },
+  disks: [{ n: 0, name: 'NVMe SSD 1TB', kind: 'nvme', ext: false, bus: 'NVMe', pci: [4, 4], temp: 54, read: 40, write: 12.4, vols: [{ l: 'C', used: 592, total: 953 }] }, { n: 1, name: 'NVMe SSD 2TB', kind: 'nvme', ext: false, bus: 'NVMe', pci: [4, 4], temp: 53, read: 0, write: 0, vols: [{ l: 'D', used: 1060, total: 1907 }] },
+    { n: 4, name: 'USB Hard Drive 4TB', kind: 'hdd', ext: true, bus: 'USB', temp: null, read: 88, write: 0, vols: [{ l: 'E', used: 1707, total: 3726 }] }, { n: 2, name: 'USB Flash Drive', kind: 'stick', ext: true, bus: 'USB', temp: null, read: 0, write: 0, vols: [{ l: 'F', used: 108, total: 116 }] }],
 };
 const KEYS = ['cpu', 'cpuTemp', 'cpuFreq', 'gpu', 'gpuTemp', 'gpuPower', 'vram', 'ram', 'diskRead', 'diskWrite', 'down', 'up', 'ping', 'battery', 'batteryPower'];
 const hist = {}; KEYS.forEach(k => hist[k] = Array(120).fill(v[k] ?? 0));

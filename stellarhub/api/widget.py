@@ -54,16 +54,145 @@ class WidgetApi:
         self._widget = webview.create_window(
             tr("StellarHub widget"), url=startup.window_url("widget.html"), js_api=self,
             width=w, height=h, x=x, y=y, frameless=True, easy_drag=True, on_top=True, min_size=(120, 30),
-            resizable=False, background_color=config.bg(winmgr.is_light(), winmgr.theme()), focus=False,
+            resizable=False, background_color=config.bg(winmgr.is_light(), winmgr.theme()), focus=False, transparent=True,
         )
         wref = self._widget
         self._widget.events.closed += lambda: self._widget_gone(wref)
-        self._widget.events.shown += lambda: (winmgr.round_corners(wref), self._widget_keep_on_top(wref), self._widget_track(wref))
+        self._widget.events.shown += lambda: (self._widget_no_frame(wref), self._widget_keep_on_top(wref), self._widget_track(wref))
         self.settings_set({"widgetWasOpen": True})
         self._tele_refresh()
         self._tray and self._tray.refresh()
         self._js("SH.emit('widget', {on: true})")
         return True
+
+    _top_prev = None
+    _top_gpu = None
+    _top_seen = []
+    _top_lock = threading.Lock()
+
+    def widget_top(self, kind="cpu", known=()):
+        """The ten programs that use the most of kind: cpu, gpu, ram or vram (widget hover), or the ten of each with their
+        icons (all: Home; known: the ones whose icon it already has). One system call lists every process (a few ms); the processor share comes from the CPU time
+        used since the last call, as Task Manager does."""
+        kinds = ("cpu", "gpu", "ram", "vram")
+        every = kind == "all"
+        if not every and kind not in kinds:
+            return None
+        card = every or kind in ("gpu", "vram")
+        import os
+        import re
+        import struct
+        import time
+        import psutil
+        from ..engine import monitor
+
+        def snap():
+            nt, size = ctypes.windll.ntdll, 2 << 20
+            while True:
+                buf, need = ctypes.create_string_buffer(size), ctypes.c_ulong()
+                st = nt.NtQuerySystemInformation(5, buf, size, ctypes.byref(need)) & 0xFFFFFFFF
+                if st != 0xC0000004:
+                    break
+                size = need.value + (1 << 20)
+            t, out, off, base = time.monotonic(), {}, 0, ctypes.addressof(buf)
+            if st:
+                return t, out
+            while True:
+                nxt, _, priv = struct.unpack_from("<IIq", buf, off)
+                born, user, kern, ln, _m, ptr = struct.unpack_from("<qqqHH4xQ", buf, off + 32)
+                pid = struct.unpack_from("<Q", buf, off + 80)[0]
+                if pid:
+                    name = buf.raw[ptr - base:ptr - base + ln].decode("utf-16-le", "replace") if ptr and base <= ptr < base + size else "System"
+                    out[(pid, born)] = (name, (user + kern) / 1e7, priv / 1048576)
+                if not nxt:
+                    return t, out
+                off += nxt
+        with self._top_lock:
+            prev, fresh = self._top_prev, False
+            if prev is None or time.monotonic() - prev[0] > 10:
+                prev, fresh = snap(), True
+            if card and self._top_gpu is None:
+                self._top_gpu, fresh = monitor._PdhArray({"gpu": monitor.PDH_PATHS["gpu"], "vram": r"\GPU Process Memory(*)\Local Usage"}), True  # not Dedicated Usage: it counts shared pictures again in every program
+            if fresh or time.monotonic() - prev[0] < 0.4:
+                time.sleep(0.6)
+            now = self._top_prev = snap()
+            dt, n, groups, by_pid = max(0.2, now[0] - prev[0]), psutil.cpu_count() or 1, {}, {}
+            for (pid, born), (name, used, ram) in now[1].items():
+                g = groups.setdefault(name.lower(), {"key": name.lower(), "n": os.path.splitext(name)[0], "exe": name, "k": 0, "cpu": 0.0, "gpu": 0.0, "ram": 0.0, "vram": 0.0, "pid": pid})
+                g["k"] += 1
+                g["ram"] += ram
+                old = prev[1].get((pid, born))
+                # a process started since the last call: all the time it used counts
+                g["cpu"] += max(0.0, used - (old[1] if old else 0.0)) / dt / n * 100
+                by_pid[pid] = g
+            if card and self._top_gpu.collect():
+                use = {}
+                for inst, v in self._top_gpu.array("gpu"):
+                    m = re.match(r"pid_(\d+)_", inst)
+                    if m:
+                        use[int(m.group(1))] = max(use.get(int(m.group(1)), 0.0), v)
+                # the counter jumps to 100 % now and then: the middle one of the last three readings
+                self._top_seen = [x for x in self._top_seen if now[0] - x[0] < 10][-2:] + [(now[0], use)]
+                last = [x[1] for x in self._top_seen]
+                for pid in set().union(*last):
+                    v = sorted(x.get(pid, 0.0) for x in last)[len(last) // 2 if len(last) != 2 else 0]
+                    if pid in by_pid:
+                        by_pid[pid]["gpu"] = min(100.0, by_pid[pid]["gpu"] + v)
+                for inst, v in self._top_gpu.array("vram"):
+                    m = re.match(r"pid_(\d+)_", inst)
+                    if m and int(m.group(1)) in by_pid:
+                        by_pid[int(m.group(1))]["vram"] += v / 1048576
+            top, seen = [], set()
+            for k in kinds if every else (kind,):
+                for g in [g for g in sorted(groups.values(), key=lambda g: -g[k]) if g[k] >= 0.05][:20 if every else 10]:
+                    if g["key"] not in seen:
+                        seen.add(g["key"])
+                        top.append(g)
+        until = time.monotonic() + 0.4  # the icons that take longer come with the next calls
+        for g in top:
+            try:
+                exe = psutil.Process(g["pid"]).exe()
+                g["n"] = (monitor._file_desc(exe) or "").split("\0")[0].strip() or g["n"]
+                if every and g["key"] not in known and time.monotonic() < until:
+                    from ..engine.removal import icons
+                    g["ic"] = icons.big_icon(exe)
+            except Exception:
+                pass
+            for k in kinds:
+                g[k] = round(g[k], 1)
+        return {"list": top, "sum": round(sum(g["cpu"] for g in groups.values()), 1)}
+
+    @staticmethod
+    def _widget_no_frame(w):
+        """The widget draws its own shape: no rounded corners or border from Windows, and a see-through ground."""
+        try:
+            hwnd = w.native.Handle.ToInt32()
+            for attr, val in ((33, 1), (34, 0xFFFFFFFE)):
+                v = ctypes.c_uint(val)
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), 4)
+            from System import Action
+            from System.Drawing import Color
+            form = w.native
+
+            class Blur(ctypes.Structure):
+                _fields_ = [("flags", ctypes.c_uint32), ("on", ctypes.c_int), ("rgn", ctypes.c_void_p), ("tr", ctypes.c_int)]
+
+            def clear():
+                """Black form + an empty DWM blur region = real per-pixel transparency (pywebview's own leaves a grey ground)."""
+                form.BackColor = Color.Black
+                gdi = ctypes.windll.gdi32
+                gdi.CreateRectRgn.restype = ctypes.c_void_p
+                rgn = gdi.CreateRectRgn(0, 0, -1, -1)
+                b = Blur(3, 1, rgn, 0)
+                ctypes.windll.dwmapi.DwmEnableBlurBehindWindow(ctypes.c_void_p(hwnd), ctypes.byref(b))
+                gdi.DeleteObject(ctypes.c_void_p(rgn))
+                wv = getattr(form, "webview", None)
+                if wv is not None:
+                    wv.DefaultBackgroundColor = Color.Transparent
+                form.Refresh()
+            form.BeginInvoke(Action(clear))
+        except Exception as e:
+            print("widget frame:", e)
 
     def _widget_keep_on_top(self, w):
         """The taskbar is also "always on top" and, when touched, it jumps in front of everything.
@@ -231,20 +360,76 @@ class WidgetApi:
             self._js(f"window.SH && SH.widgetApply && SH.widgetApply({json.dumps(conf)})", self._widget)
         return True
 
-    def widget_resize(self, width, height):
-        """Resizes it keeping the top-right corner fixed (the widget usually lives on the right)."""
+    def widget_skin(self, skin):
+        """A skin picked on the widget itself: saved, and the main window told, so both know the same one."""
+        self.settings_set({"widgetSkin": str(skin)})
+        self._js(f"window.SH && SH.state && (SH.state.settings.widgetSkin = {json.dumps(str(skin))})")
+        return True
+
+    def widget_room(self, width, height):
+        """Which way the widget can grow by width x height (CSS px) to show the skin list beside it: x R or L (the right
+        first), y D or U, and h, the tallest it can be there."""
+        try:
+            class Info(ctypes.Structure):
+                _fields_ = [("size", ctypes.c_ulong), ("all", ctypes.c_long * 4), ("work", ctypes.c_long * 4), ("flags", ctypes.c_ulong)]
+            hwnd, r, m = ctypes.c_void_p(self._widget.native.Handle.ToInt32()), (ctypes.c_long * 4)(), Info()
+            m.size, u = ctypes.sizeof(Info), ctypes.windll.user32
+            u.MonitorFromWindow.restype = ctypes.c_void_p
+            u.GetWindowRect(hwnd, ctypes.byref(r))
+            u.GetMonitorInfoW(ctypes.c_void_p(u.MonitorFromWindow(hwnd, 2)), ctypes.byref(m))
+            k = winmgr.sys_scale()
+            w, h, a = int(width) * k, int(height) * k, m.work
+            down = r[3] + h <= a[3] or a[3] - r[1] >= r[3] - a[1]
+            return {"x": "R" if r[2] + w <= a[2] or r[0] - w < a[0] else "L", "y": "D" if down else "U",
+                    "h": int((a[3] - r[1] if down else r[3] - a[1]) / k)}
+        except Exception as e:
+            print("widget_room:", e)
+            return {"x": "R", "y": "D"}
+
+    def widget_resize(self, width, height, corner="NE"):
+        """Resizes it keeping one corner fixed: the top-right one unless told otherwise (the widget usually lives on the
+        right). corner: N or S, then E or W."""
         if self._widget is not None:
             try:
                 from webview.window import FixPoint
-                fix = FixPoint.NORTH | FixPoint.EAST
+                before = self._widget_place()
+                fix = (FixPoint.SOUTH if "S" in str(corner) else FixPoint.NORTH) | (FixPoint.WEST if "W" in str(corner) else FixPoint.EAST)
                 if platform.POSIX:
                     width, height = self._widget_clamp(width, height)
                     if not self._widget_can_place():
                         fix = FixPoint.NORTH | FixPoint.WEST    # Wayland: the window cannot be moved; no try
                 self._widget.resize(int(width), int(height), fix_point=fix)
+                self._widget_inside(before)
             except Exception as e:
                 print("widget_resize:", e)
         return True
+
+    def _widget_place(self):
+        """Windows: (window rect, its monitor, that monitor's work area), each (left, top, right, bottom) in device px."""
+        if platform.POSIX or self._widget is None:
+            return None
+
+        class Info(ctypes.Structure):
+            _fields_ = [("size", ctypes.c_ulong), ("all", ctypes.c_long * 4), ("work", ctypes.c_long * 4), ("flags", ctypes.c_ulong)]
+        hwnd, r, m = ctypes.c_void_p(self._widget.native.Handle.ToInt32()), (ctypes.c_long * 4)(), Info()
+        m.size, u = ctypes.sizeof(Info), ctypes.windll.user32
+        u.MonitorFromWindow.restype = ctypes.c_void_p
+        u.GetWindowRect(hwnd, ctypes.byref(r))
+        u.GetMonitorInfoW(ctypes.c_void_p(u.MonitorFromWindow(hwnd, 2)), ctypes.byref(m))
+        return tuple(r), tuple(m.all), tuple(m.work)
+
+    def _widget_inside(self, before):
+        """After a change of size the whole widget stays on the screen it was on: above the taskbar, unless it already
+        lay over it."""
+        if not before:
+            return
+        (l, t, r, b), whole, work = before
+        a = work if l >= work[0] and t >= work[1] and r <= work[2] and b <= work[3] else whole
+        l, t, r, b = self._widget_place()[0]
+        x = max(a[0], min(l, a[2] - (r - l)))
+        y = max(a[1], min(t, a[3] - (b - t)))
+        if (x, y) != (l, t):
+            ctypes.windll.user32.SetWindowPos(ctypes.c_void_p(self._widget.native.Handle.ToInt32()), None, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010)
 
     def _widget_clamp(self, width, height):
         """(width, height) as ints within widget_limits (macOS / Linux); as they are while no limits came yet."""

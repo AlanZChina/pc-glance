@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StellarHub</title>
+<title>PC Glance</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='3.2' fill='%23FF7A66'/%3E%3Cellipse cx='12' cy='12' rx='10' ry='4' transform='rotate(-24 12 12)' fill='none' stroke='%239ED6FF' stroke-width='1.4'/%3E%3C/svg%3E">
 <script>
 /* light or dark before the first paint (3.0.0), so nothing flashes: ?mode=light|dark (previews, screenshots), else the
@@ -17,32 +17,21 @@
   try { var u = new URLSearchParams(location.search); q = u.get('mode') || ''; lk = u.get('look') || ''; qt = u.get('theme') || ''; } catch (e) {}
   try { c = localStorage.getItem('sh.cmode') || ''; m = localStorage.getItem('sh.mode') || ''; } catch (e) {}
   try { sys = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; hc = matchMedia('(forced-colors: active)').matches; } catch (e) {}
-  d.dataset.mode = q === 'light' || q === 'dark' ? q : hc ? 'dark' : lk === 'light' || lk === 'dark' ? lk : c === 'light' || c === 'dark' ? c : c === 'system' ? (sys || m || 'dark') : (m || sys || 'dark'); try { var th = qt || localStorage.getItem('sh.theme'); if (th === 'dusk' || th === 'eclipse') d.dataset.theme = th; } catch (e) {}; })();
+  d.dataset.mode = q === 'light' || q === 'dark' ? q : hc ? 'dark' : lk === 'light' || lk === 'dark' ? lk : c === 'light' || c === 'dark' ? c : c === 'system' ? (sys || m || 'dark') : (m || sys || 'dark'); try { var th = qt || localStorage.getItem('sh.theme'); if (th === 'dusk' || th === 'eclipse') d.dataset.theme = th; var k = localStorage.getItem('sh.look'); if (k === null) k = 'simple'; if (k) { d.dataset.look = k; if (m) d.dataset.mode = m; } } catch (e) {}; })();
 </script>
 <style>
 /* loading screen: on the very first paint, before the stylesheets and scripts, gone once the app is ready (shell.js) */
-#boot{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(600px 360px at 50% 46%,rgba(158,214,255,.07),transparent 70%),#060A14;color:#E8EEF8;font:400 13px/1.4 system-ui,"Segoe UI",sans-serif;transition:opacity .45s ease}
-#boot.out{opacity:0;pointer-events:none}
-#boot .bt{display:flex;flex-direction:column;align-items:center;gap:18px}
-#boot svg{width:84px;height:84px;overflow:visible;filter:drop-shadow(0 0 22px rgba(255,122,102,.28))}
-#boot .moon{transform-origin:12px 12.6px;animation:btOrbit 2.6s linear infinite}
-#boot .planet{transform-origin:12px 12.6px;animation:btBreath 2.6s ease-in-out infinite}
-#boot b{font:600 19px/1 system-ui,"Segoe UI",sans-serif;letter-spacing:-.01em}
-#boot .bar{position:relative;width:150px;height:3px;border-radius:2px;background:rgba(232,238,248,.08);overflow:hidden}
-#boot .bar i{position:absolute;top:0;bottom:0;width:38%;border-radius:2px;background:linear-gradient(90deg,#9ED6FF,#FF7A66);animation:btBar 1.3s ease-in-out infinite}
-#boot .msg{min-height:18px;max-width:320px;text-align:center;color:rgba(232,238,248,.55);font-size:12.5px;transition:opacity .3s}
-@keyframes btOrbit{to{transform:rotate(360deg)}}
-@keyframes btBreath{50%{transform:scale(1.06)}}
+#boot{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#000;color:#F5F5F7;font:400 13px/1.4 system-ui,"Segoe UI",sans-serif;transition:opacity .5s ease}
+#boot.out{opacity:0;pointer-events:none} #boot .bt{transition:transform .5s cubic-bezier(.4,0,.7,.2)} #boot.out .bt{transform:scale(1.06)}
+#boot .bt{display:flex;flex-direction:column;align-items:center;gap:22px}
+#boot svg{width:190px;height:auto;overflow:visible;animation:btIn .7s cubic-bezier(.16,1,.3,1) both}
+#boot b{font:600 19px/1 system-ui,"Segoe UI",sans-serif}
+#boot .bar{position:relative;width:150px;height:3px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden}
+#boot .bar i{position:absolute;top:0;bottom:0;width:38%;border-radius:2px;background:#0A84FF;animation:btBar 1.3s ease-in-out infinite}
+#boot .msg{min-height:18px;max-width:320px;text-align:center;color:rgba(235,235,245,.6);font-size:12.5px;transition:opacity .3s}
+@keyframes btIn{from{opacity:0;transform:translateY(10px) scale(.96)}}
 @keyframes btBar{from{left:-38%}to{left:100%}}
-@media (prefers-reduced-motion:reduce){#boot .moon,#boot .planet{animation:none}#boot .bar i{animation:none;left:0;width:100%;opacity:.5}}
-/* light mode: the same planet on the daylight ground */
-html[data-mode=light] #boot{background:radial-gradient(600px 360px at 50% 46%,rgba(158,214,255,.22),transparent 70%),#F3F6FB;color:#0E1626}
-html[data-mode=light] #boot svg{filter:drop-shadow(0 6px 16px rgba(191,63,43,.22))}
-html[data-mode=light] #boot .bar{background:rgba(14,22,38,.09)}
-html[data-mode=light] #boot .msg{color:rgba(14,22,38,.62)}
-html[data-mode=light][data-theme=deep] #boot{background:radial-gradient(600px 360px at 50% 46%,rgba(255,255,255,.7),transparent 70%),#F3F0E8;color:#141A2A}
-html[data-mode=light][data-theme=dusk] #boot{background:radial-gradient(700px 300px at 50% 104%,#FFEAD9,transparent 72%),linear-gradient(180deg,#ECEDF8,#F6EEF0 55%,#FCEADD);color:#2A1F2E}
-html[data-mode=light][data-theme=eclipse] #boot{background:radial-gradient(600px 360px at 50% 46%,#FFFFFF,transparent 70%),#EEF1F5;color:#05080F}
+html[data-mode=light] #boot{background:#F2F2F6;color:#1D1D1F} html[data-mode=light] #boot .bar{background:rgba(0,0,0,.09)} html[data-mode=light] #boot .bar i{background:#0071E3} html[data-mode=light] #boot .msg{color:rgba(0,0,0,.55)}
 </style>
 <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -59,11 +48,10 @@ html[data-mode=light][data-theme=eclipse] #boot{background:radial-gradient(600px
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/sheet.css">
-<link rel="stylesheet" href="css/home/bento.css">
-<link rel="stylesheet" href="css/home/model3d.css">
+<link rel="stylesheet" href="css/home/now.css">
 <!-- the modules' files (js/modules + css/modules, in this order) load right after the window is on screen, their
      stylesheets here: shell.js, SH.modulesReady -->
-<meta name="sh-modules" content="monitor drivers remover updater storage optimizer tester autopilot hangar privacy benchmark">
+<meta name="sh-modules" content="tools remover updater storage optimizer">
 <link rel="stylesheet" href="css/backups.css">
 <link rel="stylesheet" href="css/selfupdate.css">
 <link rel="stylesheet" href="css/gamepad.css">
@@ -80,11 +68,12 @@ html[data-mode=light][data-theme=eclipse] #boot{background:radial-gradient(600px
 <link rel="stylesheet" href="css/pcfit.css">
 <!-- 3.4: shutting down and restarting: countdowns, "Restart needed", "Shut down or restart at a time" (js/power.js) -->
 <link rel="stylesheet" href="css/power.css">
+<link rel="stylesheet" href="css/looks.css">
+<link rel="stylesheet" href="css/nav.css">
 </head>
 <body>
 <div id="boot" aria-busy="true"><div class="bt">
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M1.8 12.6A10.2 3 0 0 1 22.2 12.6" transform="rotate(-20 12 12.6)" stroke="#9ED6FF" stroke-opacity=".5" stroke-width="1.1"/><circle class="planet" cx="12" cy="12.6" r="5.2" fill="#FF7A66"/><path d="M22.2 12.6A10.2 3 0 0 1 1.8 12.6" transform="rotate(-20 12 12.6)" stroke="#9ED6FF" stroke-width="1.1"/><circle class="moon" cx="19.6" cy="4.4" r="1.4" fill="#9ED6FF"/></svg>
-  <b>StellarHub</b><div class="bar"><i></i></div><div class="msg" id="bootMsg"></div></div></div>
+  <svg class="ez ez-boot" viewBox="36 108 927 279" role="img" aria-label="EZTECH"><path fill="currentColor" d="M36 113H138V147H77V179H131V212H77V247H138V281H36Z M358 113H487V147H443V281H402V147H358Z M508 113H610V147H549V179H603V212H549V247H610V281H508Z M748 169A42 49 0 1 0 748 222H793A83 85.5 0 1 1 793 169Z M818 113H859V178H922V113H963V281H922V211H859V281H818Z"/><path fill="#FFD119" d="M216 110H351L240 242H328L178 385L231 281H152L263 149H180Z"/></svg><div class="bar"><i></i></div><div class="msg" id="bootMsg"></div></div></div>
 <div class="rz" data-edge="n"></div><div class="rz" data-edge="s"></div><div class="rz" data-edge="w"></div><div class="rz" data-edge="e"></div>
 <div class="rz" data-edge="nw"></div><div class="rz" data-edge="ne"></div><div class="rz" data-edge="sw"></div><div class="rz" data-edge="se"></div>
 <div class="atmo"></div>
@@ -92,8 +81,7 @@ html[data-mode=light][data-theme=eclipse] #boot{background:radial-gradient(600px
 
 <header class="top">
   <div class="brand" id="brand" title="Go Home">
-    <svg viewBox="0 0 24 24" fill="none"><defs><radialGradient id="brandShade" cx="10" cy="10.2" r="7.8" gradientUnits="userSpaceOnUse"><stop offset=".35" stop-opacity="0"/><stop offset="1" stop-opacity=".32"/></radialGradient><mask id="brandGap"><rect width="24" height="24" fill="#fff"/><path d="M22.2 12.6A10.2 3 0 0 1 1.8 12.6" transform="rotate(-20 12 12.6)" fill="none" stroke="#000" stroke-width="2.5"/></mask></defs><path d="M1.8 12.6A10.2 3 0 0 1 22.2 12.6" transform="rotate(-20 12 12.6)" style="stroke:var(--brand2)" stroke-opacity=".55" stroke-width="1.6"/><g mask="url(#brandGap)"><circle cx="12" cy="12.6" r="5.2" style="fill:var(--brand)"/><circle cx="12" cy="12.6" r="5.2" fill="url(#brandShade)"/></g><path d="M22.2 12.6A10.2 3 0 0 1 1.8 12.6" transform="rotate(-20 12 12.6)" style="stroke:var(--brand2)" stroke-width="1.6"/><circle cx="19.6" cy="4.4" r="1.5" style="fill:var(--brand2)"/></svg>
-    StellarHub
+    <svg class="ez" viewBox="36 108 927 279" role="img" aria-label="EZTECH"><path fill="currentColor" d="M36 113H138V147H77V179H131V212H77V247H138V281H36Z M358 113H487V147H443V281H402V147H358Z M508 113H610V147H549V179H603V212H549V247H610V281H508Z M748 169A42 49 0 1 0 748 222H793A83 85.5 0 1 1 793 169Z M818 113H859V178H922V113H963V281H922V211H859V281H818Z"/><path fill="#FFD119" d="M216 110H351L240 242H328L178 385L231 281H152L263 149H180Z"/></svg><span class="bn" id="brandName">PC Glance</span>
   </div>
   <button class="search" id="searchBtn" aria-label="Search" data-t-attr="aria-label">
     <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
@@ -101,6 +89,7 @@ html[data-mode=light][data-theme=eclipse] #boot{background:radial-gradient(600px
     <span class="kbd">Ctrl K</span>
   </button>
   <div class="right">
+    <button class="mode lookbtn" id="lookBtn" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.300 0 1.900-.8 1.900-1.700 0-1.200-1-1.500-1-2.600 0-.9.700-1.500 1.700-1.500h2.100a3.800 3.800 0 0 0 3.800-3.800C20.500 6.700 16.700 3.500 12 3.500Z"/><circle cx="7.800" cy="11.500" r="1"/><circle cx="10.700" cy="7.700" r="1"/><circle cx="15.300" cy="8.300" r="1"/></svg><span data-t>Style</span></button>
     <button class="mode" id="modePill"><span class="d" id="modeIc"></span><span id="modeTxt" data-t>Normal mode</span></button>
     <button class="iconbtn" id="widgetBtn" aria-label="Always-on-top widget" title="Always-on-top widget" data-t-attr="aria-label title">
       <svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M13 5v14M13 12h7.5"/></svg>
@@ -155,12 +144,13 @@ html[data-mode=light][data-theme=eclipse] #boot{background:radial-gradient(600px
 <script src="js/admin-resume.js"></script>
 <script src="js/backups.js"></script>
 <script src="js/selfupdate.js"></script>
-<script src="js/home/bento.js"></script>
-<script src="js/home/model3d.js"></script>
+<script src="js/home/hwshow.js"></script>
+<script src="js/home/now.js"></script>
 <script src="js/home.js"></script>
 <script src="js/component-sheet.js"></script>
 <script src="js/widget.js"></script>
 <script src="js/widget-toggle.js"></script>
+<script src="js/lookpick.js"></script>
 <script src="js/window.js"></script>
 <script src="js/minisheet.js"></script>
 <script src="js/health.js"></script>

@@ -28,15 +28,13 @@ function fitLabels() {
 function build() {
   $('#vit').innerHTML = VITALS.map(([k, n]) => `<div class="vt" data-k="${k}"><span>${n}</span><b>—</b><div class="bar"><u></u></div></div>`).join('');
   fitLabels(); if (document.fonts) document.fonts.ready.then(fitLabels);  /* measured again in the interface's font */
-  const mods = SH.MODS.filter(m => m.id !== 'home');
-  $('#capL').textContent = t('Modules');
+  const mods = SH.GROUPS.map(g => ({ id: g.items[0][0], name: t(g.name), icon: g.icon }));
+  $('#capL').textContent = t('Open');
   $('#mods').innerHTML = mods.map(m => `<button data-m="${m.id}" title="${m.name}" aria-label="${m.name}">${ic(m.icon)}</button>`).join('');
   $('#qa').innerHTML = [
     ['widget', 'monitor', t('Always-on-top widget'), '<span class="toggle" id="wTog"><i></i></span>'],
-    ['profile', 'pfgame', t('Gaming profile'), '<span class="toggle" id="pfTog"><i></i></span>'],
-    ['optimize', 'sparkle', t('Optimize everything'), ''],
-    ['updates', 'download', t('Check for updates'), ''],
-    ['disk', 'storage', t('Analyze the disk'), ''],
+    ['soft', 'apps', t('Software'), ''],
+    ['clean', 'broom', t('Cleanup'), ''],
   ].map(([a, i, n, extra]) => `<button data-a="${a}">${ic(i)}<span>${n}</span>${extra}</button>`).join('');
   $('#open').innerHTML = `${ic('home')}${t('Open StellarHub')}`;
   $('#settings').innerHTML = ic('gear'); $('#settings').title = t('Settings');
@@ -124,8 +122,8 @@ document.addEventListener('click', e => {
       return;
     }
     if (act === 'optimize') go('optimizer', 'overview');
-    if (act === 'updates') go('updater', 'overview');
-    if (act === 'disk') go('storage', 'map');
+    if (act === 'soft') go('tools', 'list');
+    if (act === 'clean') go('optimizer', 'clean');
     return;
   }
   if (e.target.closest('#open')) { SH.call('panel_go', null, null); return; }

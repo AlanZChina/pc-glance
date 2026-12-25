@@ -348,6 +348,31 @@ def icon_for_file(path):
     return get_icon({"source": "file", "icon": path})
 
 
+def big_icon(path, size=128):
+    """The same icon for a large tile (the home page's programs): drawn by Windows at this size, kept on disk like the
+    small ones. A file with only a small icon gives the small one."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = hashlib.sha1(f"{paths.norm_path(path)}|big{size}|{st.st_mtime}|{st.st_size}".encode()).hexdigest()
+    cache = paths.data_path("cache", "icons", f"{key}.png", make=False)
+    try:
+        with open(cache, "rb") as f:
+            data = f.read()
+    except OSError:
+        data = _hicon_png(path, 0, size) or b""
+        tmp = f"{cache}.{threading.get_ident()}.tmp"
+        try:
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, cache)
+        except OSError:
+            pass
+    return _uri(data) if data else icon_for_file(path)
+
+
 # ---------------------------------------------------------------- what Explorer shows: file types, Windows, stock icons
 # Shared by every module (processes, services, files): small in-memory cache, one entry per type or name.
 class _SHFILEINFOW(ctypes.Structure):

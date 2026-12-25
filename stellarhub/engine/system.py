@@ -109,11 +109,11 @@ $av = @(Get-CimInstance -Namespace root\SecurityCenter2 AntiVirusProduct -ErrorA
 }""", timeout=40) or {}
     return r
 
-CACHE_VERSION = 8  # bump when labels or fields change, so an old cache is not shown (7: monitors[].inst; 8: gpus paired by PCI place)
+CACHE_VERSION = 9  # bump when labels or fields change, so an old cache is not shown (7: monitors[].inst; 8: gpus paired by PCI place; 9: hw)
 # A test copy (STELLARHUB_ISOLATED=1) keeps its own, inside its data folder (paths.isolated_cache).
 _CACHE = (_app_paths.isolated_cache("pcinfo.json")
           or (os.path.join(_app_paths.local_dir(), "pcinfo.json") if _POSIX else None)
-          or os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "StellarHub", "pcinfo.json"))
+          or os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), "PC Glance", "pcinfo.json"))
 _lock = threading.Lock()
 _mem = None
 
@@ -297,7 +297,7 @@ $conn = @(Get-CimInstance -Namespace root\wmi WmiMonitorConnectionParams -ErrorA
   bios=$bios.SMBIOSBIOSVersion; biosDate=$bios.ReleaseDate; board=$bb.Product; boardMaker=$bb.Manufacturer
   cpu=[pscustomobject]@{ name="$($cpu.Name)".Trim(); cores=$cpu.NumberOfCores; threads=$cpu.NumberOfLogicalProcessors; maxMhz=$cpu.MaxClockSpeed; l2=$cpu.L2CacheSize; l3=$cpu.L3CacheSize; socket=$cpu.SocketDesignation }
   gpus=@(Get-CimInstance Win32_VideoController | ForEach-Object { [pscustomobject]@{ name=$_.Name; pnp=$_.PNPDeviceID; driver=$_.DriverVersion; driverDate=$_.DriverDate; ram=$_.AdapterRAM; w=$_.CurrentHorizontalResolution; h=$_.CurrentVerticalResolution; hz=$_.CurrentRefreshRate } })
-  ram=@(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { [pscustomobject]@{ cap=$_.Capacity; speed=$_.Speed; maker=$_.Manufacturer; part="$($_.PartNumber)".Trim(); slot=$_.DeviceLocator; type=$_.SMBIOSMemoryType } })
+  ram=@(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { [pscustomobject]@{ cap=$_.Capacity; speed=$_.Speed; maker=$_.Manufacturer; part="$($_.PartNumber)".Trim(); slot=$_.DeviceLocator; type=$_.SMBIOSMemoryType; form=$_.FormFactor; now=$_.ConfiguredClockSpeed } })
   slots=(Get-CimInstance Win32_PhysicalMemoryArray | Measure-Object -Property MemoryDevices -Sum).Sum
   disks=@(Get-PhysicalDisk | ForEach-Object { [pscustomobject]@{ id="$($_.DeviceId)"; name=$_.FriendlyName; media="$($_.MediaType)"; bus="$($_.BusType)"; size=$_.Size; health="$($_.HealthStatus)" } })
   audio=@(Get-CimInstance Win32_SoundDevice | Where-Object { $_.Status -eq 'OK' } | ForEach-Object { $_.Name })
@@ -401,9 +401,9 @@ def _query_wmi():
                                                           "CurrentHorizontalResolution", "CurrentVerticalResolution",
                                                           "CurrentRefreshRate"])],
             "ram": [{"cap": m["Capacity"], "speed": m["Speed"], "maker": m["Manufacturer"], "part": _text(m["PartNumber"]).strip(),
-                     "slot": m["DeviceLocator"], "type": m["SMBIOSMemoryType"]}
+                     "slot": m["DeviceLocator"], "type": m["SMBIOSMemoryType"], "form": m["FormFactor"], "now": m["ConfiguredClockSpeed"]}
                     for m in q("Win32_PhysicalMemory", ["Capacity", "Speed", "Manufacturer", "PartNumber", "DeviceLocator",
-                                                        "SMBIOSMemoryType"])],
+                                                        "SMBIOSMemoryType", "FormFactor", "ConfiguredClockSpeed"])],
             "slots": sum(arrays) if arrays else None, "disks": disks,
             "audio": [a["Name"] for a in q("Win32_SoundDevice", ["Name", "Status"]) if a["Status"] == "OK"],
             "monitors": mons, "monSizes": sizes, "monConn": conn}
@@ -671,6 +671,19 @@ def _cpu_rows(cpu):
             [N_("L3 cache"), f"{round(cpu['l3'] / 1024)} MB" if cpu.get("l3") else "–"]]
 
 
+def _parts(cpu, gpu, rams, slots, board, board_maker, disks):
+    """What the home page's 3D parts are drawn from: the makers' own words for each part. The page finds the brand in them
+    (ui/js/home/brands.js); nothing is guessed here. No serial number is among them."""
+    kinds = {34: "DDR5", 26: "DDR4", 24: "DDR3", 35: "LPDDR5", 30: "LPDDR4"}
+    word = lambda x: str(x or "").strip()  # noqa: E731
+    return {"cpu": word(cpu.get("name")), "cores": cpu.get("cores"), "gpu": word(gpu.get("name")), "gpuPnp": word(gpu.get("pnp")).split("&REV")[0],
+            "board": word(board), "boardMaker": word(board_maker), "slots": slots,
+            "ram": [{"maker": word(m.get("maker")), "part": word(m.get("part")), "gb": round(int(m.get("cap") or 0) / GB, 1),
+                     "speed": int(m.get("now") or m.get("speed") or 0), "slot": word(m.get("slot")), "type": kinds.get(m.get("type"), ""),
+                     "form": {8: "dimm", 12: "so"}.get(m.get("form"), "")} for m in rams],
+            "disks": [{"n": word(d.get("id")), "name": word(d.get("name"))} for d in disks]}
+
+
 def _build():
     r = _hw().query()     # Windows: _query() below, unchanged; macOS/Linux: the platform layer's reading
     if _POSIX:            # an unknown build there is None: "" as the rows below expect (never "None.None")
@@ -801,6 +814,7 @@ def _build():
     return {"model": nice or model or _T("This PC"), "code": code, "type": ptype, "typeName": pname, "maker": maker,
             "os": os_full, "build": str(r.get("build", "")), "bios": r.get("bios", ""), "components": comps,
             "facts": {"drivers": None, "programs": _programs_count() if _has("remover") else None, "freeC": round(du.free / GB)},
+            "hw": _parts(cpu, dgpu, rams, slots, board, board_maker, disks),
             "ts": time.time(), "v": CACHE_VERSION,
             # macOS / Linux: the system volume's name for Home ("Macintosh HD"; else its mount point "/")
             **({"sysVol": r.get("sysVol") or "/"} if _POSIX else {})}

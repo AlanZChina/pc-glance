@@ -114,6 +114,15 @@ class _RamInfo:
         self.total, self.available = total, available
 
 
+class _IoSum:
+    """All disks together, from the counters of each (one system call for both)."""
+    __slots__ = ("read_bytes", "write_bytes")
+
+    def __init__(self, per):
+        self.read_bytes = sum(x.read_bytes for x in per.values())
+        self.write_bytes = sum(x.write_bytes for x in per.values())
+
+
 def _perf_info():
     pi = _PerfInfo()
     pi.cb = ctypes.sizeof(pi)
@@ -337,6 +346,10 @@ class _NvMem(ctypes.Structure):
     _fields_ = [("total", ctypes.c_ulonglong), ("free", ctypes.c_ulonglong), ("used", ctypes.c_ulonglong)]
 
 
+class _NvFan(ctypes.Structure):  # nvmlFanSpeedInfo_v1_t
+    _fields_ = [("version", ctypes.c_uint), ("fan", ctypes.c_uint), ("speed", ctypes.c_uint)]
+
+
 class _NvPci(ctypes.Structure):  # nvmlPciInfo_t
     _fields_ = [("busIdLegacy", ctypes.c_char * 16), ("domain", ctypes.c_uint), ("bus", ctypes.c_uint), ("device", ctypes.c_uint),
                 ("pciDeviceId", ctypes.c_uint), ("pciSubSystemId", ctypes.c_uint), ("busId", ctypes.c_char * 32)]
@@ -436,7 +449,34 @@ class _Nvml:
             "fan": fan.value if ok(L.nvmlDeviceGetFanSpeed(d, ctypes.byref(fan))) else None,
             "vramTotal": round(mem.total / GB) if ok(L.nvmlDeviceGetMemoryInfo(d, ctypes.byref(mem))) else None,
             "vramUsed": round(mem.used / GB, 2) if mem.total else None,
+            **self._more(L, d),
         }
+
+    @staticmethod
+    def _more(L, d):
+        """What the home page adds: the power limit (W), the highest clock (GHz), each fan's turns per minute, how wide
+        the memory's bus is (bits: one chip for every 32) and how busy the video encoder and decoder are (%). Each None where the driver has no such call or answer."""
+        u, w = ctypes.c_uint(), ctypes.c_uint()
+
+        def ask(name, *a):
+            try:
+                return getattr(L, name)(d, *a) == 0
+            except (AttributeError, OSError):
+                return False
+        out = {"limit": round(u.value / 1000) if ask("nvmlDeviceGetEnforcedPowerLimit", ctypes.byref(u)) else None,
+               "clockMax": round(u.value / 1000, 2) if ask("nvmlDeviceGetMaxClockInfo", 0, ctypes.byref(u)) else None,
+               "enc": u.value if ask("nvmlDeviceGetEncoderUtilization", ctypes.byref(u), ctypes.byref(w)) else None,
+               "dec": u.value if ask("nvmlDeviceGetDecoderUtilization", ctypes.byref(u), ctypes.byref(w)) else None, "rpm": None, "rpms": None,
+               "bus": u.value if ask("nvmlDeviceGetMemoryBusWidth", ctypes.byref(u)) else None}
+        rpm = []
+        if ask("nvmlDeviceGetNumFans", ctypes.byref(u)):
+            for i in range(min(u.value, 6)):
+                f = _NvFan(ctypes.sizeof(_NvFan) | 1 << 24, i, 0)
+                if ask("nvmlDeviceGetFanSpeedRPM", ctypes.byref(f)):
+                    rpm.append(f.speed)
+        if rpm:
+            out["rpm"], out["rpms"] = max(rpm), rpm
+        return out
 
 
 def _amd_extra(a):
@@ -600,11 +640,18 @@ class Sampler:
             "ded": r"\GPU Adapter Memory(*)\Dedicated Usage",
             "tz": r"\Thermal Zone Information(*)\High Precision Temperature",
             "rapl": r"\Energy Meter(*)\Power",
+            "cperf": r"\Processor Information(*)\% Processor Performance",
+            "cbase": r"\Processor Information(*)\Processor Frequency",
             "rx": r"\Network Interface(*)\Bytes Received/sec",
             "tx": r"\Network Interface(*)\Bytes Sent/sec",
         })
         self._base_mhz = self._base_clock() if self._native else None
         self._last_io = None
+        self._link = (None, False)
+        self._kinds, self._disks = [], None
+        if self._native:  # what the home page adds (engine/glance.py)
+            from . import glance
+            self._kinds, self._disks = glance.core_kinds(), glance.Disks()
         self._adapters = []
         self._adapters_at = 0
         self._nv = _Nvml()
@@ -712,7 +759,8 @@ class Sampler:
         # page, available = PhysicalAvailable x page), and it walks every process and thread of the system to count
         # them (~7 M cycles, about a third of a whole sample on a 2-core laptop), so asking twice doubled that
         vm = _RamInfo(pi.PhysicalTotal * page, pi.PhysicalAvailable * page) if pi and pi.PhysicalTotal else psutil.virtual_memory()
-        io = psutil.disk_io_counters()
+        per_disk = psutil.disk_io_counters(perdisk=True)
+        io = _IoSum(per_disk) if per_disk else None
         # network: PDH rates (~0.1 ms) instead of psutil.net_io_counters (~6 ms of CPU per call on Windows)
         rx, tx = self._pdh.array("rx"), self._pdh.array("tx")
         net = None if (rx or tx) else psutil.net_io_counters()
@@ -760,8 +808,27 @@ class Sampler:
             "gpuHotspot": g.get("hotspot"), "gpuMemTemp": g.get("memTemp"), "gpuVolt": g.get("volt"),
             "gpuMemClock": g.get("memClock"),
             "uptime": int(time.time() - psutil.boot_time()), "ts": time.time(),
+            **self._glance(g, pi, per_disk, now),
         }
         return fakepc.telemetry(out) if fakepc.active() else out  # developer-only: a test copy posing as a tower
+
+    def _glance(self, g, pi, per_disk, now):
+        """What only the home page shows: the two kinds of cores, the graphics card's limits, every disk, and the
+        motherboard's fans and temperatures when they can be read (administrator mode with PawnIO)."""
+        out = {"gpuLimit": g.get("limit"), "gpuClockMax": g.get("clockMax"), "fanGpuRpm": g.get("rpm"), "fanGpuRpms": g.get("rpms"), "gpuBus": g.get("bus"), "gpuEnc": g.get("enc"),
+               "gpuDec": g.get("dec"), "handles": pi.HandleCount if pi else None, "link": self._link[0], "linkWifi": self._link[1], "coreKinds": self._kinds}
+        try:
+            from . import glance, sensors
+            if self._kinds:
+                out["clockBig"], out["clockSmall"] = glance.clocks(self._pdh.array("cperf"), self._pdh.array("cbase"), self._kinds)
+            if self._disks is not None:
+                out["disks"] = self._disks.rates(per_disk, now)
+            out["board"] = sensors.peek_board()
+        except Exception as e:  # noqa: BLE001  one reading that fails never takes the sample with it
+            if not getattr(self, "_glance_said", False):
+                self._glance_said = True
+                print("telemetry (home page):", e)
+        return out
 
     # ---------- macOS / Linux: psutil + the platform layer's sensors ----------
     _POSIX_KEYS = ("cpuFreq", "cpuTemp", "cpuTempSrc", "cpuPower", "fanCpu", "gpu", "igpu", "gpuTemp", "gpuPower",
@@ -933,7 +1000,7 @@ class Sampler:
                     last.clear()
                     last.update(nv)
                 c.update(temp=nv["temp"], power=nv["power"], clock=nv["clock"], fan=nv["fan"], vramTotal=nv["vramTotal"] or dedicated,
-                         memClock=nv.get("memClock"))
+                         memClock=nv.get("memClock"), **{q: nv.get(q) for q in ("limit", "clockMax", "rpm", "rpms", "bus", "enc", "dec")})
                 if c["gpu"] is None:
                     c["gpu"] = nv["gpu"]
                 if c["vram"] is None:
@@ -1036,6 +1103,17 @@ class Sampler:
                         sensors.cpu_temp(max_age=0)
                     except Exception:
                         pass
+                if self._disks is not None:
+                    try:  # the home page's slow readings: disks and their temperatures, the network link, the board
+                        from . import glance, sensors
+                        self._disks.slow()
+                        if n % 5 == 0:
+                            self._link = glance.link()
+                        if not self._acpi_missing:
+                            sensors.board()  # the processor's temperature came from Windows: the board was not asked yet
+                    except Exception as e:  # noqa: BLE001
+                        if n < 3:
+                            print("telemetry (slow):", e)
                 n += 1
                 self._stop.wait(2.0)
             else:  # the same: no wake-up while nobody looks

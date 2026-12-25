@@ -9,7 +9,7 @@ from ..platform import caps
 
 class TrayPanelApi:
     # ---------- tray panel (left click on the tray icon) ----------
-    PANEL_W, PANEL_H = 344, 488  # CSS pixels (3.0.0: +36 for the Gaming profile row)
+    PANEL_W, PANEL_H = 344, 300  # CSS pixels (3.0.0: +36 for the Gaming profile row)
 
     def tray_panel_toggle(self):
         """Shows the panel above the tray icon, or hides it if it is showing. (Nothing where the icon has no panel:

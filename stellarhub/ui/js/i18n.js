@@ -24,7 +24,7 @@ const LANGS = [
 ];
 /* the dictionary files every language may have (missing ones are simply skipped) */
 const AREAS = ['common', 'shell', 'home', 'sheet', 'widget', 'monitor', 'drivers', 'remover', 'updater', 'storage',
-  'optimizer', 'tester', 'autopilot', 'model3d', 'engine', 'hangar', 'privacy', 'benchmark', 'backups', 'tray',
+  'optimizer', 'tools', 'tester', 'autopilot', 'model3d', 'engine', 'hangar', 'privacy', 'benchmark', 'backups', 'tray',
   /* 3.0.0, one area per feature: Light mode (WP1), Health over time (WP2), Profiles (WP3), Weekly report (WP4) */
   'appearance', 'health', 'profiles', 'weekly',
   /* Liquid glass (js/glassfx.js, an experiment) */
@@ -99,6 +99,8 @@ if (lang !== 'en') {
   }
 }
 
+const NAME = lang === 'zh' ? '“电脑一眼看”' : 'PC Glance';
+const own = s => s.includes('StellarHub') && !s.includes('CC0') ? (lang === 'zh' ? s.replace(/ ?StellarHub ?/g, NAME) : s.replace(/StellarHub/g, NAME)) : s;
 const fill = (s, vars) => vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars && vars[k] !== undefined && vars[k] !== null) ? vars[k] : m) : s;
 /* t('Text') or t('{n} of {total} keys', { n, total }). Unknown text comes back in English, never empty. */
 function t(s, vars) {
@@ -106,7 +108,7 @@ function t(s, vars) {
   const k = String(s);
   /* "125 %": a number never ends a line apart from its % (a no-break space where the language puts a space before
      the sign, as Spanish and French do) */
-  return fill(dict[k] !== undefined && dict[k] !== '' ? dict[k] : k, vars).replace(/(\d) %/g, '$1 %');
+  return fill(own(dict[k] !== undefined && dict[k] !== '' ? dict[k] : k), vars).replace(/(\d) %/g, '$1 %');
 }
 
 /* static text in the HTML files: <b data-t>Settings</b> translates its text; data-t-attr="title aria-label"
@@ -127,12 +129,13 @@ else translateStatic();
    looks up the key "autopilot|Home" first, then plain "Home" */
 function tc(ctx, s, vars) {
   const k = ctx + '|' + s;
-  return dict[k] !== undefined && dict[k] !== '' ? fill(dict[k], vars) : t(s, vars);
+  return dict[k] !== undefined && dict[k] !== '' ? fill(own(dict[k]), vars) : t(s, vars);
 }
 
 document.documentElement.lang = lang;
 SH.t = t;
 SH.tc = tc;
+SH.appName = NAME;
 SH.i18n = {
   lang, pref, LANGS, CODES, systemLang, resolve,
   locale: (LANGS.find(l => l[0] === lang) || LANGS[0])[3],

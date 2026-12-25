@@ -204,7 +204,7 @@ class Live {
     x.lineTo(P[P.length - 1][0], P[P.length - 1][1]);
     x.strokeStyle = col; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke();
     x.lineTo(P[P.length - 1][0], h); x.lineTo(P[0][0], h); x.closePath();
-    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, rgba(col, .25)); g.addColorStop(1, rgba(col, 0)); x.fillStyle = g; x.fill();
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, rgba(col, .25)); g.addColorStop(1, rgba(col, document.documentElement.dataset.look ? .25 : 0)); x.fillStyle = g; x.fill();
     const L = P[P.length - 1]; x.fillStyle = col; x.beginPath(); x.arc(L[0] - 1, L[1], 3, 0, 6.3); x.fill();
   }
 }
@@ -226,7 +226,7 @@ function drawTimeChart(c, series, o = {}) {
     if (P.length > 1) {
       x.beginPath(); x.moveTo(P[0][0], P[0][1]); P.slice(1).forEach(p => x.lineTo(p[0], p[1]));
       x.strokeStyle = col; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke();
-      if (s.fill) { x.lineTo(P[P.length - 1][0], B); x.lineTo(P[0][0], B); x.closePath(); const g = x.createLinearGradient(0, T, 0, B); g.addColorStop(0, rgba(col, .2)); g.addColorStop(1, rgba(col, 0)); x.fillStyle = g; x.fill(); }
+      if (s.fill) { x.lineTo(P[P.length - 1][0], B); x.lineTo(P[0][0], B); x.closePath(); const g = x.createLinearGradient(0, T, 0, B); g.addColorStop(0, rgba(col, .2)); g.addColorStop(1, rgba(col, document.documentElement.dataset.look ? .2 : 0)); x.fillStyle = g; x.fill(); }
     }
     P.forEach((p, i) => { x.fillStyle = i === P.length - 1 ? col : css('--deep') || '#0B1222'; x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); x.arc(p[0], p[1], i === P.length - 1 ? 4 : 3, 0, 6.3); x.fill(); x.stroke(); });
     x.restore(); s._P = P;

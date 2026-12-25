@@ -2,7 +2,7 @@
 <html lang="en" data-theme="deep">
 <head>
 <meta charset="utf-8">
-<title>StellarHub</title>
+<title>PC Glance</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='3.2' fill='%23FF7A66'/%3E%3Cellipse cx='12' cy='12' rx='10' ry='4' transform='rotate(-24 12 12)' fill='none' stroke='%239ED6FF' stroke-width='1.4'/%3E%3C/svg%3E">
 <script>
 /* light or dark before the first paint (3.0.0), so nothing flashes: ?mode=light|dark (previews, screenshots), else the
@@ -16,7 +16,7 @@
   try { var u = new URLSearchParams(location.search); q = u.get('mode') || ''; lk = u.get('look') || ''; qt = u.get('theme') || ''; } catch (e) {}
   try { c = localStorage.getItem('sh.cmode') || ''; m = localStorage.getItem('sh.mode') || ''; } catch (e) {}
   try { sys = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; hc = matchMedia('(forced-colors: active)').matches; } catch (e) {}
-  d.dataset.mode = q === 'light' || q === 'dark' ? q : hc ? 'dark' : lk === 'light' || lk === 'dark' ? lk : c === 'light' || c === 'dark' ? c : c === 'system' ? (sys || m || 'dark') : (m || sys || 'dark'); try { var th = qt || localStorage.getItem('sh.theme'); if (th === 'dusk' || th === 'eclipse') d.dataset.theme = th; } catch (e) {}; })();
+  d.dataset.mode = q === 'light' || q === 'dark' ? q : hc ? 'dark' : lk === 'light' || lk === 'dark' ? lk : c === 'light' || c === 'dark' ? c : c === 'system' ? (sys || m || 'dark') : (m || sys || 'dark'); try { var th = qt || localStorage.getItem('sh.theme'); if (th === 'dusk' || th === 'eclipse') d.dataset.theme = th; var k = localStorage.getItem('sh.look'); if (k) { d.dataset.look = k; if (m) d.dataset.mode = m; } } catch (e) {}; })();
 </script>
 <link rel="stylesheet" href="css/base.css">
 <style>
@@ -24,10 +24,9 @@
   body{font-size:12.5px;cursor:default;user-select:none}
   /* no border of its own: Windows draws the edge and rounded corners */
   .p{position:fixed;inset:0;display:flex;flex-direction:column;padding:14px 14px 12px;gap:12px;
-     background:radial-gradient(360px 160px at 100% 0%, color-mix(in oklab,var(--accent2) 11%,transparent), transparent 70%),
-                radial-gradient(300px 150px at 0% 100%, color-mix(in oklab,var(--accent) 9%,transparent), transparent 70%),var(--void)}
+     background:var(--void)}
   .hd{display:flex;align-items:center;gap:9px}
-  .hd svg.logo{width:22px;height:22px;flex:none}
+  .hd svg.ez{height:23px;width:auto;flex:none;margin-bottom:-4px}
   .hd b{font:500 14px var(--display);letter-spacing:-.01em}
   .hd .sp{flex:1}
   .mode{display:flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;border:1px solid var(--line2);font-size:11px;color:var(--mute);white-space:nowrap}
@@ -36,11 +35,11 @@
   .mode.admin i{background:var(--accent);box-shadow:0 0 0 3px var(--acc-soft)}
   /* live numbers */
   .vit{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  .vt{position:relative;padding:8px 9px 9px;border-radius:11px;background:var(--raise);overflow:hidden}
-  .vt span{display:block;font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .vt b{display:block;font:500 16px/1.15 var(--display);margin-top:3px;white-space:nowrap}
-  .vt b small{font:400 10px var(--text);color:var(--faint);margin-left:2px}
-  .vt .bar{position:absolute;left:9px;right:9px;bottom:5px;height:2px;border-radius:2px;background:var(--line)}
+  .vt{position:relative;padding:8px 9px 17px;border-radius:11px;background:var(--raise);overflow:hidden}
+  .vt span{display:block;font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vt b{display:block;font:600 19px/1.15 var(--display);margin-top:3px;white-space:nowrap}
+  .vt b small{font:400 11px var(--text);color:var(--mute);margin-left:2px}
+  .vt .bar{position:absolute;left:9px;right:9px;bottom:7px;height:4px;border-radius:2px;background:var(--line)}
   .vt .bar u{position:absolute;inset:0;border-radius:inherit;background:var(--accent2);transform-origin:0 50%;transform:scaleX(var(--v,0));will-change:transform;transition:transform calc(500ms*var(--f)) cubic-bezier(.2,.8,.2,1)}
   .vt.hot .bar u{background:var(--warn)}
   /* modules */
@@ -71,17 +70,17 @@
   .ft .ico.quit:hover{color:var(--warn)}
   .ft svg{width:16px;height:16px}
 </style>
+<link rel="stylesheet" href="css/looks.css">
 </head>
 <body>
 <div class="p" id="p">
   <div class="hd">
-    <svg class="logo" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.4" style="fill:var(--brand)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" style="stroke:var(--brand2)" stroke-width="1.6"/><circle cx="20" cy="7.6" r="1.4" style="fill:var(--brand2)"/></svg>
-    <b>StellarHub</b><span class="sp"></span><span class="mode" id="mode"><i></i><span id="modeTxt"></span></span>
+    <svg class="ez" viewBox="36 108 927 279" role="img" aria-label="EZTECH"><path fill="currentColor" d="M36 113H138V147H77V179H131V212H77V247H138V281H36Z M358 113H487V147H443V281H402V147H358Z M508 113H610V147H549V179H603V212H549V247H610V281H508Z M748 169A42 49 0 1 0 748 222H793A83 85.5 0 1 1 793 169Z M818 113H859V178H922V113H963V281H922V211H859V281H818Z"/><path fill="#FFD119" d="M216 110H351L240 242H328L178 385L231 281H152L263 149H180Z"/></svg>
+    <span class="sp"></span><span class="mode" id="mode"><i></i><span id="modeTxt"></span></span>
   </div>
   <div class="vit" id="vit"></div>
   <div>
-    <div class="cap"><span id="capL"></span><em id="capM"></em></div>
-    <div class="mods" id="mods"></div>
+    <span id="capL" hidden></span><em id="capM" hidden></em><div id="mods" hidden></div>
   </div>
   <div class="qa" id="qa"></div>
   <div class="ft">

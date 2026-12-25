@@ -15,7 +15,7 @@ from . import config, settings
 
 # the programs an entry that starts StellarHub runs: the exe (Windows; macOS's bundle executable and the Linux build are
 # named StellarHub), or Python with run.py from source
-OURS = ("stellarhub.exe", "python.exe", "pythonw.exe", "stellarhub", "python", "python3")
+OURS = ("pc-glance.exe", "eztech-cockpit.exe", "stellarhub.exe", "python.exe", "pythonw.exe", "stellarhub", "python", "python3")
 
 
 def _layer():

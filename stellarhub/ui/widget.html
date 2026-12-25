@@ -24,8 +24,7 @@
   body{font-size:12.5px;cursor:default;overflow:hidden}
   /* no border of its own: Windows draws the edge and corners (avoids a double frame) */
   .w{position:fixed;inset:0;padding:10px 12px 14px;display:flex;box-shadow:inset 0 0 0 1px var(--line);flex-direction:column;
-     background:radial-gradient(300px 140px at 100% 0%, color-mix(in oklab,var(--accent2) 10%,transparent), transparent 70%),
-                radial-gradient(240px 120px at 0% 100%, color-mix(in oklab,var(--accent) 8%,transparent), transparent 70%),var(--void)}
+     background:var(--void)}
   .hd{display:flex;align-items:center;gap:7px;height:24px;margin-bottom:8px;color:var(--mute);font-size:11.5px;flex:none}
   .hd svg.logo{width:15px;height:15px}
   .hd .sp{flex:1}
@@ -110,14 +109,15 @@
   body:has(.M-mini) .wrz:is([data-edge=n],[data-edge=s],[data-edge=nw],[data-edge=ne],[data-edge=sw],[data-edge=se]){display:none}
   body:has(.M-mini) .wrz:is([data-edge=w],[data-edge=e]){top:0;bottom:0}
 </style>
+<link rel="stylesheet" href="css/widget-skins.css">
 </head>
 <body class="pywebview-drag-region">
 <div class="wrz" data-edge="n"></div><div class="wrz" data-edge="s"></div><div class="wrz" data-edge="w"></div><div class="wrz" data-edge="e"></div>
 <div class="wrz" data-edge="nw"></div><div class="wrz" data-edge="ne"></div><div class="wrz" data-edge="sw"></div><div class="wrz" data-edge="se"></div>
 <div class="w pywebview-drag-region" id="w">
   <div class="hd pywebview-drag-region">
-    <svg class="logo" viewBox="0 0 24 24" fill="none"><defs><radialGradient id="wgShade" cx="10" cy="10.2" r="7.8" gradientUnits="userSpaceOnUse"><stop offset=".35" stop-opacity="0"/><stop offset="1" stop-opacity=".32"/></radialGradient><mask id="wgGap"><rect width="24" height="24" fill="#fff"/><path d="M22.2 12.6A10.2 3 0 0 1 1.8 12.6" transform="rotate(-20 12 12.6)" fill="none" stroke="#000" stroke-width="2.5"/></mask></defs><path d="M1.8 12.6A10.2 3 0 0 1 22.2 12.6" transform="rotate(-20 12 12.6)" style="stroke:var(--brand2)" stroke-opacity=".55" stroke-width="1.6"/><g mask="url(#wgGap)"><circle cx="12" cy="12.6" r="5.2" style="fill:var(--brand)"/><circle cx="12" cy="12.6" r="5.2" fill="url(#wgShade)"/></g><path d="M22.2 12.6A10.2 3 0 0 1 1.8 12.6" transform="rotate(-20 12 12.6)" style="stroke:var(--brand2)" stroke-width="1.6"/><circle cx="19.6" cy="4.4" r="1.5" style="fill:var(--brand2)"/></svg>
-    <span>StellarHub</span><span class="sp pywebview-drag-region"></span>
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M5 18.500a9.500 9.500 0 1 1 14 0" stroke="#FF961E" stroke-width="2.600"/><path d="M12 12.500l4.500-4.500" stroke="currentColor" stroke-width="2.600"/></svg>
+    <span>PC Glance</span><span class="sp pywebview-drag-region"></span>
     <button id="sizeBtn" title="Small version" data-t-attr="title"><svg class="i" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l6-6M10 14l-6 6"/></svg></button>
     <button id="openMain" title="Open StellarHub" data-t-attr="title"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
     <button id="close" title="Close the widget" data-t-attr="title"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -127,6 +127,28 @@
 <script src="js/i18n.js"></script>
 <script src="js/core.js"></script>
 <script src="js/telemetry.js"></script>
+<script src="js/widget-skins.js"></script>
+<script src="js/skins/engine.js"></script>
+<script src="js/skins/steel.js"></script>
+<script src="js/skins/race.js"></script>
+<script src="js/skins/simple.js"></script>
+<script src="js/skins/cute.js"></script>
+<script src="js/skins/pixel.js"></script>
+<script src="js/skins/ink.js"></script>
+<script src="js/skins/toon.js"></script>
+<script src="js/skins/west.js"></script>
+<script src="js/skins/batik.js"></script>
+<script src="js/skins/bare.js"></script>
+<script src="js/skins/kit.js"></script>
+<script src="js/skins/water.js"></script>
+<script src="js/skins/duo.js"></script>
+<script src="js/skins/flower.js"></script>
+<script src="js/skins/moon.js"></script>
+<script src="js/skins/boba.js"></script>
+<script src="js/skins/batt.js"></script>
+<script src="js/skins/lcd.js"></script>
+<script src="js/skins/flip.js"></script>
+<script src="js/skins/real.js"></script>
 <script src="js/widget.js"></script>
 </body>
 </html>

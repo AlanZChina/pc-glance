@@ -29,7 +29,7 @@ def session_id(pid=None):
 
 # single instance: a second copy asks the first one to show itself, then exits. One port per Windows session, so
 # a second user signed in on the same PC (fast user switching, Remote Desktop) gets their own StellarHub
-SINGLE_PORT = 47830 + session_id() % 70
+SINGLE_PORT = 47730 + session_id() % 70  # (PC Glance: its own, so the original can run beside it)
 # STELLARHUB_LOCK_ID: isolated test copies that must see each other (the single-instance tests) share this id
 LOCK_ID = os.environ.get("STELLARHUB_LOCK_ID") or str(os.getpid())
 if config.ISOLATED:
@@ -178,7 +178,7 @@ def _wait_for_pid(pid, seconds):
         pass
 
 
-_MUTEX_NAME = r"Local\StellarHub.SingleInstance"
+_MUTEX_NAME = r"Local\PCGlance.SingleInstance"
 
 
 def lock_suffix():

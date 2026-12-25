@@ -8,11 +8,15 @@ from pathlib import Path
 
 from . import paths
 
-APP_ID = "StellarHub.App"
+APP_ID = "EZTECH.PCGlance"
 BG = "#060A14"
 BG_LIGHT = "#F3F0E8"  # light mode's --void (3.0.0): Star chart's
 # each theme's --void (css/base.css), dark and light: Deep space / Star chart, Dusk / Dawn, Eclipse / Zenith
-THEME_BG = {"deep": (BG, BG_LIGHT), "dusk": ("#111A2F", "#F6EEF0"), "eclipse": ("#000000", "#EEF1F5")}
+THEME_BG = {"deep": (BG, BG_LIGHT), "dusk": ("#111A2F", "#F6EEF0"), "eclipse": ("#000000", "#EEF1F5"),
+            # the looks (ui/css/looks.css): a look drawn for one mode has the same ground in both
+            "steel": ("#08090B", "#08090B"), "simple": ("#000000", "#F2F2F6"), "cute": ("#FFE9C9", "#FFE9C9"),
+            "pixel": ("#15172B", "#15172B"), "ink": ("#F3EFE4", "#F3EFE4"), "toon": ("#7FD3F8", "#7FD3F8"),
+            "west": ("#D9C092", "#D9C092"), "batik": ("#2A1710", "#2A1710")}
 FROZEN = bool(getattr(sys, "frozen", False))  # running as the installed StellarHub.exe
 PORTABLE = paths.PORTABLE                     # the portable version keeps everything in a Data folder next to the program
 # STELLARHUB_ISOLATED=1: a test copy that runs next to the user's (own lock, ports and browser profile)

@@ -598,8 +598,9 @@ def is_light():
 def theme():
     """The theme setting (deep, dusk, eclipse): the window's background is its --void."""
     from . import settings
-    t = (settings.get() or {}).get("theme")
-    return t if isinstance(t, str) and t in config.THEME_BG else "deep"
+    st = settings.get() or {}
+    t = st.get("uiLook") or "simple"  # (EZTECH: always one of the looks)
+    return t if isinstance(t, str) and t in config.THEME_BG else "simple"
 
 
 def apply_color_mode(window, light, edge=True):

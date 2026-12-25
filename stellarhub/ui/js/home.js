@@ -20,7 +20,7 @@ const VITALS = [
   { id: 'net', ic: 'wifi', n: t('Network'), val: v => [T.fmt('down', SH.fmt1), t('Mb/s down')], frac: v => Math.min(1, (v.down ?? 0) / 200), hot: () => false, comp: 'wifi' },
   { id: 'bat', ic: 'battery', n: t('Battery'), val: v => [T.fmt('battery'), v.charging ? t('% charging') : '%'], frac: v => (v.battery ?? 0) / 100, hot: v => v.battery !== null && v.battery < 15 && !v.charging, comp: 'battery', need: 'battery' },
 ];
-const VARIANT_IC = { bento: 'grid', model3d: 'cube' };
+const VARIANT_IC = { now: 'list', bento: 'grid', model3d: 'cube' };
 const ago = ts => { const s = (Date.now() - ts) / 1000; if (s < 90) return t('just now'); if (s < 3600) return t('{n} min ago', { n: Math.round(s / 60) }); if (s < 86400) return t('{n} h ago', { n: Math.round(s / 3600) }); const d = Math.round(s / 86400); return d === 1 ? t('yesterday') : t('{n} days ago', { n: d }); };
 
 const subLine = () => PC.code ? t('{type}, model {code}. {os}.', { type: esc(PC.typeName), code: esc(PC.code), os: esc(PC.os) }) : `${esc(PC.typeName)}. ${esc(PC.os)}.`;
@@ -79,7 +79,7 @@ function render() {
   </section>
 
   <aside class="h-col">
-    <div class="pan pending" data-intro${pendRows().length ? '' : ' hidden'}><h4>${t('To review')}<button class="btn sm ghost h-check" id="hCheck" title="${SH.caps.os === 'windows' ? t('Looks for new drivers and program updates, measures what can be cleaned and what slows down the start, and checks privacy and security. Nothing changes: you review each result.') : t('Looks for program updates. Nothing changes: you review each result.')}">${ic('sparkle')}<span>${t('Check everything')}</span></button></h4><div id="actRows" class="act-rows"></div><div id="pendList"></div></div>
+    <div class="pan pending"${pendRows().length ? '' : ' hidden'}><h4>${t('To review')}<button class="btn sm ghost h-check" id="hCheck" title="${SH.caps.os === 'windows' ? t('Looks for new drivers and program updates, measures what can be cleaned and what slows down the start, and checks privacy and security. Nothing changes: you review each result.') : t('Looks for program updates. Nothing changes: you review each result.')}">${ic('sparkle')}<span>${t('Check everything')}</span></button></h4><div id="actRows" class="act-rows"></div><div id="pendList"></div></div>
     <div class="pan healthp" data-intro data-health role="button" tabindex="0" aria-label="${t('System health')}">
       <div class="hh">
         <svg class="g" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" style="stroke:var(--raise2)" stroke-width="4"/><circle id="healthArc" cx="20" cy="20" r="16" fill="none" style="stroke:var(--accent2)" stroke-width="4" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="100.5"/></svg>
@@ -169,7 +169,7 @@ const PEND = [
   { k: 'privacy', go: 'privacy', tab: 'overview', one: t('privacy or security warning'), many: t('privacy or security warnings'), only: true, alt: true },
 ];
 /* 4.0.0: the rows of modules this system has (SH.caps); with none, To review is not shown at all */
-const pendRows = () => PEND.filter(x => SH.has(x.go));
+const pendRows = () => PEND.filter(x => SH.has(x.go) && (!SH.KEEP[x.go] || SH.KEEP[x.go].includes(x.tab)));
 function renderPending() {
   const box = $('#pendList'); if (!box) return; const p = state.settings.pending || {};
   box.innerHTML = pendRows().map(x => {
@@ -423,7 +423,7 @@ SH.on('boot', () => {
   if (SH.PC.ts) pcAt = SH.PC.ts * 1000;                    /* what Python hands over may come from the saved copy */
   setTimeout(refreshPC, 20000);                            /* a saved copy older than 30 minutes: update it once started */
   render();
-  if (!registry.variants[state.settings.homeVariant]) SH.setSetting('homeVariant', 'bento');
+  if (!registry.variants[state.settings.homeVariant]) SH.setSetting('homeVariant', 'now');
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fit(); renderSwitch(); SH.placeSeg($('#nxSeg'), true); mountVariant(state.settings.homeVariant, true); intro(false); loadHealth(); });
 });
 })();

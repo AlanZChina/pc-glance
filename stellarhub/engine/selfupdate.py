@@ -68,9 +68,10 @@ from ..i18n import tr
 
 EXPORTS = {"check", "mode", "start", "state", "cancel", "after_update", "finish", "prefetch", "staged"}
 
-REPO = "estebanarosemena/StellarHub"
+ORIGINAL = "estebanarosemena/StellarHub"
+REPO = ""  # EZTECH edition: no releases of its own yet
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
-TASK = r"StellarHub\Update"
+TASK = r"PC Glance\Update"
 # Public keys (hex, 32 bytes) whose signature makes a release acceptable. The owner's key comes from
 # `python tools/release_sign.py keygen`. To rotate: add the new key HERE, release it signed with the old one, and
 # only later drop the old key.
@@ -396,6 +397,8 @@ def mode():
 
 def check(force=False):
     """Read-only: is there a newer StellarHub on GitHub?"""
+    if not REPO:  # EZTECH edition: the original's releases would overwrite it; its own come later
+        return {"current": VERSION, "mode": "off", "ok": True, "newer": False}
     out = {"current": VERSION, "mode": mode()}
     try:
         rel = _latest()

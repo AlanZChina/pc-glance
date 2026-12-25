@@ -107,7 +107,7 @@ function open(origin) {
     id: 'health', icon: 'ssd', title: t('Health over time'), sub: '', origin,
     head(el) { el.innerHTML = headHTML(c.range); requestAnimationFrame(() => { const sg = $('.hl-seg', el); if (sg && SH.placeSeg) SH.placeSeg(sg, true); }); },
     body(el) { el.innerHTML = '<div class="hl-wait"><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>'; },
-    actions: [{ label: t('Open Live Monitor'), icon: 'monitor', run() { if (SH.sound.claim) SH.sound.claim(); setTimeout(() => SH.go('monitor', { tab: monTab() }), 160 * SH.motion()); } },
+    actions: [...(!SH.has('monitor') ? [] : [{ label: t('Open Live Monitor'), icon: 'monitor', run() { if (SH.sound.claim) SH.sound.claim(); setTimeout(() => SH.go('monitor', { tab: monTab() }), 160 * SH.motion()); } }]),
       { label: t('Close'), pri: true }],
     onClose() { if (cur === c) cur = null; },
   });

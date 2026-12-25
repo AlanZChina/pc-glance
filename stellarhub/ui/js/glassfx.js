@@ -319,7 +319,7 @@ function peekStatus(id) {
   return text ? { text, cls: run ? 'run' : done && done.ok ? 'ok' : 'err' } : null;
 }
 function openPeek(dk) {
-  const id = dk.dataset.go, m = SH.modById && SH.modById(id); if (!m) return;
+  const id = dk.dataset.go, m0 = SH.modById && SH.modById(id), m = m0 && { ...m0, ...(SH.dockInfo ? SH.dockInfo(id) : {}) }; if (!m) return;
   if (!peek.el) {
     peek.el = document.createElement('div'); peek.el.className = 'gfx-peek'; peek.el.setAttribute('role', 'menu');
     document.body.appendChild(peek.el);
@@ -336,8 +336,9 @@ function openPeek(dk) {
   const W = Math.min(320, innerWidth - 24), r = dk.getBoundingClientRect(), dock = dk.closest('.dock'), dr = (dock || dk).getBoundingClientRect();
   const cx = r.left + r.width / 2, left = Math.max(12, Math.min(innerWidth - W - 12, cx - W / 2));
   /* above the dock and its magnified icons (they grow by up to 30 % while the pointer is on them) */
-  peek.el.style.width = W + 'px'; peek.el.style.left = left + 'px'; peek.el.style.bottom = Math.max(8, innerHeight - dr.top + 26) + 'px';
-  peek.el.style.transformOrigin = `${(cx - left).toFixed(0)}px 100%`;
+  peek.el.style.width = W + 'px'; peek.el.style.left = left + 'px'; const under = dr.top < innerHeight / 2;   /* the menu in the top bar: the peek hangs below it */
+  peek.el.style.top = under ? dr.bottom + 12 + 'px' : ''; peek.el.style.bottom = under ? 'auto' : Math.max(8, innerHeight - dr.top + 26) + 'px';
+  peek.el.style.transformOrigin = `${(cx - left).toFixed(0)}px ${under ? 0 : 100}%`;
   SH.anim(peek.el, [{ opacity: 0, transform: 'translate3d(0,10px,0) scale(.9)' }, { opacity: 1, transform: 'none' }], { d: 340, e: EASE.spring });
   addEventListener('keydown', peekKey, true);
   addEventListener('resize', closePeek);

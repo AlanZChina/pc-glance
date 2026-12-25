@@ -861,11 +861,11 @@ function fillGroups(el, animate) {
 function groupHTML(c) {
   const all = S.items.filter(i => i.cat === c && !i.optional && !S.ignored.has(i.id) && !S.pinned.has(i.id));
   const pend = all.filter(i => !i.done);
-  const show = all.slice(0, c === 'apps' ? 6 : 4);
+  const show = all;
   const manualOnly = pend.length && pend.every(i => i.manual);   /* macOS' own updates: installed in System Settings */
   return `<div class="pan u-group${c === 'security' ? ' is-sec' : ''}" data-cat="${c}">
     <div class="u-gh">${groupCheck('cat:' + c, CATS[c].n)}<span class="u-gi">${ic(CATS[c].ic)}</span><b>${CATS[c].n}</b><span class="chip u-gc${c === 'security' && pend.length ? ' warn' : pend.length ? '' : ' ok'}">${pend.length ? t('{n} pending', { n: pend.length }) : t('Up to date')}</span>${c === 'security' && pend.length ? `<span class="faint u-rec">${t('Best installed first')}</span>` : ''}
-      <span class="sp"></span><button class="btn sm ghost" data-gotab="${CATS[c].tab}">${t('See all')}${ic('chev')}</button>${pend.length ? `<button class="btn sm sec" data-grp="${c}">${manualOnly ? t('Open Software Update') : t('Update')}</button>` : ''}</div>
+      <span class="sp"></span>${pend.length ? `<button class="btn sm sec" data-grp="${c}">${manualOnly ? t('Open Software Update') : t('Update')}</button>` : ''}</div>
     <div class="u-gl">${show.map(it => itemRow(it, { menu: c === 'apps' })).join('')}</div>
     ${all.length > show.length ? `<button class="u-gmore" data-gotab="${CATS[c].tab}">${t('and {n} more', { n: all.length - show.length })}</button>` : ''}
   </div>`;
@@ -1249,7 +1249,10 @@ SH.module({
   id: ID, real: true,
   actions(el, ctx) {
     ctxRef = ctx;
-    el.innerHTML = `<button class="btn sec" data-check>${ic('refresh')}${t('Check for updates')}</button><button class="btn pri" data-allh>${ic('download')}${t('Update all')}</button>`;
+    el.innerHTML = `<button class="btn sec" data-check>${ic('refresh')}${t('Check for updates')}</button><button class="btn pri" data-allh hidden>${ic('download')}${t('Update all')}</button>`;
+    /* Update all appears once there is something to update: before a check the only button is the check */
+    const showAll = () => { const n = S.scanned && !S.appsScanning ? pending().filter(i => !i.optional && !i.manual && !i.whole).length : 0, b = $('[data-allh]', el); if (b && !b.disabled) { b.hidden = !n; if (n) b.innerHTML = `${ic('download')}${t('Update these {n}', { n })}`; } if (el.isConnected || !el._seen) { el._seen = el.isConnected; setTimeout(showAll, 700); } };
+    showAll();
     el.addEventListener('click', async e => {
       const all = e.target.closest('[data-allh]');
       if (all) {
