@@ -84,8 +84,8 @@ def _user():
     return f"{dom}\\{name}" if dom and name else name
 
 
-def task_xml(command, args="", desc="", multi="Parallel", limit="PT0S"):
-    return _XML.format(command=escape(command), args=escape(args), desc=escape(desc), user=escape(_user()),
+def task_xml(command, args="", desc="", multi="Parallel", limit="PT0S", user=None):
+    return _XML.format(command=escape(command), args=escape(args), desc=escape(desc), user=escape(user or _user()),
                        multi=multi, limit=limit, author=escape(AUTHOR), source=escape(SOURCE))
 
 
@@ -354,9 +354,10 @@ def _schtasks(args, timeout):
         return None
 
 
-def create(name, command, args="", desc="", multi="Parallel", limit="PT0S"):
-    """Creates or replaces the task (needs administrator rights). True if it worked."""
-    xml = task_xml(command, args, desc, multi, limit)
+def create(name, command, args="", desc="", multi="Parallel", limit="PT0S", user=None):
+    """Creates or replaces the task (needs administrator rights). True if it worked. user: the account (a SID) it runs
+    as, when the installer makes it from Windows' own account."""
+    xml = task_xml(command, args, desc, multi, limit, user)
     ok, done = _with_service(lambda s: s.register(name, xml))
     if ok:
         return bool(done)

@@ -83,18 +83,19 @@ def uses_admin_task():
         return False
 
 
-def ensure_admin_task():
+def ensure_admin_task(user=None):
     """Creates (or updates) the scheduled task that opens StellarHub elevated without the UAC prompt (all-users
-    installs only: uses_admin_task)."""
+    installs only: uses_admin_task). user: the SID of the account it is for (the MSI makes it as Windows' own
+    account, for the person who installs)."""
     if not uses_admin_task():
         return False  # per-user, portable or source: Windows asks each time instead of a task running this folder's exe
     from . import schtask
-    if admin_task_current():
+    if not user and admin_task_current():
         return True  # already there and right: never registered again for nothing
     exe, args = config.launch_cmd("--from-task")
     ok = schtask.create(ADMIN_TASK, exe, args, "Opens StellarHub as administrator without the Windows prompt "
                                                "(Settings > Administrator > Always open as administrator)."
-                        + schtask.ON_DEMAND)
+                        + schtask.ON_DEMAND, user=user)
     if ok:  # replace tasks left by earlier versions under another name
         for old in LEGACY_ADMIN_TASKS:
             schtask.delete(old)
@@ -129,7 +130,7 @@ def task_safe_target(command):
     python with a run.py in the user's documents) is a program a user-level process could replace."""
     if not command:
         return False
-    return os.path.basename(command).lower() == "stellarhub.exe" and per_machine_folder(os.path.dirname(command))
+    return os.path.basename(command).lower() in ("pc-glance.exe", "stellarhub.exe") and per_machine_folder(os.path.dirname(command))
 
 
 def remove_unsafe_admin_task():

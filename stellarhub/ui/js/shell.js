@@ -955,7 +955,7 @@ sheet.addEventListener('click', e => {
   const act = e.target.closest('[data-act]'); if (act) runAct(act.dataset.act);
 });
 const HOME_URL = 'https://github.com/AlanZChina/pc-glance';
-const EDITION = () => state.edition || '1.2.0';
+const EDITION = () => state.edition || '1.2.1';
 async function runAct(a) {
   if (a === 'admin') askAdmin(true);
   else if (a === 'checkupd') {
@@ -1280,6 +1280,7 @@ SH.relaunchAdmin = async (ticket, o = {}) => {
 /* the mode pill's note, the palette and the Turn on buttons open this session as administrator; always: the Settings
    switch "Always open as administrator" was just turned on */
 SH.askAdmin = () => askAdmin(true);
+SH.askAdminAlways = () => askAdmin(true, true);  /* the home page's button: from now on it opens as administrator */
 async function askAdmin(direct, always = false) {
   if (state.admin || !SH.has('admin')) return; if (!direct && !noteShown) { showNote(); return; }
   hideNote();

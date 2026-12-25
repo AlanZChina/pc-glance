@@ -11,7 +11,11 @@ You need:
 py -3.13 packaging/pc-glance/build.py "%LOCALAPPDATA%\Programs\StellarHub" dist
 ```
 
-The result is `dist/PC-Glance-<version>` and its zip.
+The result is `dist/PC-Glance-<version>` and its zip. The MSI is made from its `app` folder with [WiX](https://wixtoolset.org/) 5:
+
+```
+wix build packaging/pc-glance/Setup.wxs -arch x64 -bindpath packaging/pc-glance -d Src=<full path of the app folder> -o PC-Glance.msi
+```
 
 To run it from source instead, without a build: `pip install -r requirements.txt`, then `python run.py`.
 To make a full PyInstaller build, see the original's `packaging/build.ps1` and `packaging/StellarHub.spec`. They are unchanged and make a program named StellarHub.

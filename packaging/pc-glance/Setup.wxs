@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PC Glance MSI: double-click, one administrator question, then it always opens as administrator without asking again
+     (the scheduled task in stellarhub/elevation.py), so the processor's temperature is there from the start.
+     It takes over from a copy made by Install.cmd (stellarhub/startup.py: installed()).
+     wix build Setup.wxs -arch x64 -d Src=<app folder> -o PC-Glance.msi -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Package Name="PC Glance" Version="1.2.1" Manufacturer="EZTECH" UpgradeCode="8C6E2F0B-3A57-4E0D-9B1A-6D4F2C7E5A10" Scope="perMachine" InstallerVersion="500" Codepage="65001" Language="1033">
+ <SummaryInformation Description="PC Glance 1.2.1" Codepage="1252"/>
+ <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer PC Glance is already installed."/>
+ <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+ <Icon Id="PCGlance.ico" SourceFile="PC-Glance.ico"/>
+ <Property Id="ARPPRODUCTICON" Value="PCGlance.ico"/>
+ <Property Id="ARPURLINFOABOUT" Value="https://www.eztechid.com/support/pc-glance"/>
+ <Property Id="ARPNOMODIFY" Value="1"/>
+ <Property Id="REINSTALLMODE" Value="amus"/>
+ <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable"/>
+ <Property Id="OLDEXE"><DirectorySearch Id="OldDir" Path="[ProgramFiles64Folder]PC Glance"><FileSearch Id="OldExe" Name="PC-Glance.exe"/></DirectorySearch></Property>
+ <StandardDirectory Id="ProgramFiles64Folder"><Directory Id="AppDir" Name="PC Glance"/></StandardDirectory>
+ <StandardDirectory Id="ProgramMenuFolder"/>
+ <StandardDirectory Id="DesktopFolder"/>
+ <ComponentGroup Id="AppFiles" Directory="AppDir"><Files Include="$(var.Src)\**"/></ComponentGroup>
+ <Component Id="Extras" Directory="AppDir" Guid="*">
+  <RegistryValue Root="HKLM" Key="Software\EZTECH\PC Glance" Name="Version" Type="string" Value="[ProductVersion]" KeyPath="yes"/>
+  <Shortcut Id="Menu" Directory="ProgramMenuFolder" Name="PC Glance" Target="[AppDir]PC-Glance.exe" WorkingDirectory="AppDir" Icon="PCGlance.ico" Description="See what your PC is doing at a glance"/>
+  <Shortcut Id="DesktopEntry" Directory="DesktopFolder" Name="PC Glance" Target="[AppDir]PC-Glance.exe" WorkingDirectory="AppDir" Icon="PCGlance.ico" Description="See what your PC is doing at a glance"/>
+  <RemoveFolder Id="Folder" Directory="AppDir" On="uninstall"/>
+ </Component>
+ <!-- immediate ones run as the person who installs; the deferred ones as Windows, which may write the task -->
+ <CustomAction Id="QuitOld" Directory="AppDir" ExeCommand="&quot;[AppDir]PC-Glance.exe&quot; --quit" Execute="immediate" Return="ignore"/>
+ <CustomAction Id="CleanUser" Directory="AppDir" ExeCommand="&quot;[AppDir]PC-Glance.exe&quot; --uninstall-cleanup" Execute="immediate" Return="ignore"/>
+ <CustomAction Id="CleanTask" Directory="AppDir" ExeCommand="&quot;[AppDir]PC-Glance.exe&quot; --admin-task off" Execute="deferred" Impersonate="no" Return="ignore"/>
+ <CustomAction Id="MakeTask" Directory="AppDir" ExeCommand="&quot;[AppDir]PC-Glance.exe&quot; --admin-task on [UserSID]" Execute="deferred" Impersonate="no" Return="ignore"/>
+ <CustomAction Id="ForUser" Directory="AppDir" ExeCommand="&quot;[AppDir]PC-Glance.exe&quot; --installed" Execute="immediate" Return="ignore"/>
+ <CustomAction Id="Warm" Directory="AppDir" ExeCommand="&quot;[AppDir]PC-Glance.exe&quot; --warm" Execute="immediate" Return="ignore"/>
+ <CustomAction Id="OpenApp" Directory="AppDir" ExeCommand="&quot;[AppDir]PC-Glance.exe&quot;" Execute="immediate" Return="asyncNoWait"/>
+ <InstallExecuteSequence>
+  <Custom Action="QuitOld" Before="InstallValidate" Condition="OLDEXE"/>
+  <Custom Action="CleanUser" After="QuitOld" Condition="OLDEXE AND REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE"/>
+  <Custom Action="CleanTask" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE"/>
+  <Custom Action="MakeTask" Before="InstallFinalize" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED"/>
+  <Custom Action="ForUser" After="InstallFinalize" Condition="NOT REMOVE"/>
+  <Custom Action="Warm" After="ForUser" Condition="NOT REMOVE"/>
+  <Custom Action="OpenApp" After="Warm" Condition="NOT REMOVE AND UILevel &gt;= 3"/>
+ </InstallExecuteSequence>
+ <Feature Id="Main"><ComponentGroupRef Id="AppFiles"/><ComponentRef Id="Extras"/></Feature>
+</Package>
+</Wix>

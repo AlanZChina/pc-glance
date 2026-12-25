@@ -48,7 +48,13 @@ def run_command(argv):
         cli_setup(argv[argv.index("--setup") + 1:])
     elif "--admin-task" in argv:
         on = argv[argv.index("--admin-task") + 1:][:1] == ["on"]
-        elevation.ensure_admin_task() if on else elevation.delete_admin_task()
+        import re
+        who = argv[argv.index("--admin-task") + 2:][:1]   # the MSI: the SID of the person who installs
+        user = who[0] if who and re.fullmatch(r"S-1-[0-9-]{3,180}", who[0]) else None
+        elevation.ensure_admin_task(user) if on else elevation.delete_admin_task()
+    elif "--installed" in argv:  # the MSI, as the user who installs, once the files are in place
+        log_to_file()
+        installed()
     elif "--self-update" in argv:  # the updater (see engine/selfupdate.py): no window, never a second app
         log_to_file()
         from .engine import selfupdate
@@ -229,6 +235,47 @@ def cli_setup(pairs):
             autostart.write(changes["startWithWindows"])
         except OSError:
             pass
+
+
+def installed():
+    """--installed (the MSI): this user's side of the installation. A copy an earlier version put in the user's own
+    folder (Install.cmd) goes, with its shortcuts and its entry in Windows' list; "open with Windows" then opens this
+    one; and the program opens as administrator from the start, which the processor's temperature and the fans need
+    (only while the user has never set that switch: a "no" stays a "no")."""
+    import subprocess
+    import winreg
+    old = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "PC Glance")
+    exe, here = os.path.join(old, "PC-Glance.exe"), paths.program_dir()
+    if os.path.isabs(old) and os.path.isfile(exe) and os.path.normcase(old) != os.path.normcase(here):
+        for arg in ("--quit", "--uninstall-cleanup"):
+            try:
+                subprocess.run([exe, arg], timeout=60)
+            except (OSError, subprocess.SubprocessError) as e:
+                print("[installed]", arg, e, flush=True)
+        for _ in range(10):
+            shutil.rmtree(old, ignore_errors=True)
+            if not os.path.exists(old):
+                break
+            time.sleep(0.5)
+        print("[installed] the copy in the user's folder:", "still there" if os.path.exists(old) else "removed", flush=True)
+        if not os.path.exists(old):   # its shortcuts, in either language; the MSI's own are the ones for all users
+            menu = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
+            for folder in (menu, elevation._known_folder("B4BFCC3A-DB2C-424C-B029-7FE99A87C641")):  # Desktop
+                for name in ("PC Glance.lnk", "电脑一眼看.lnk"):
+                    if folder and os.path.isabs(folder):
+                        try:
+                            os.remove(os.path.join(folder, name))
+                        except OSError:
+                            pass
+    try:
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PC-Glance")
+    except OSError:
+        pass
+    data = settings.read()
+    if data.get("alwaysAdmin") is None:
+        settings.apply_setup({"alwaysAdmin": True})
+    if data.get("startWithWindows"):
+        autostart.set_enabled(True)
 
 
 def uninstall_cleanup():

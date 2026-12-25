@@ -36,12 +36,12 @@ Free · Open source · No ads · No telemetry
 
 ### 怎么安装
 
-1. 到[下载页](https://github.com/AlanZChina/pc-glance/releases/latest)下载 `PC-Glance-1.2.0-windows-x64.zip`。
-2. 把整个压缩包解压出来，双击 `Install.cmd`。
+1. 到[官网](https://www.eztechid.com/support/pc-glance)或[下载页](https://github.com/AlanZChina/pc-glance/releases/latest)下载 `PC-Glance.msi`。
+2. 双击它就开始安装。
 3. 如果 Windows 弹出蓝色提示，点“更多信息”，再点“仍要运行”。这是因为软件没有买签名证书；源代码都在这里，可以自己看。
-4. 打开时 Windows 会问一次。点“是”能看到处理器温度和主板风扇，点“否”也能用，只是少这几项。
+4. 安装时 Windows 会问一次要不要授权，点“是”。以后每次打开都直接是管理员模式，不再问，这样才读得到处理器温度和主板风扇。不想要的话，在设置里关掉“始终以管理员身份打开”。
 
-卸载：Windows 设置 → 应用 → 找到“电脑一眼看” → 卸载。
+卸载：Windows 设置 → 应用 → 找到 “PC Glance” → 卸载。
 
 ### 先说清楚
 
@@ -65,7 +65,7 @@ Free · Open source · No ads · No telemetry
 
 ![Home](docs/pc-glance/home-en.png)
 
-**Install.** Download the zip from the [releases page](https://github.com/AlanZChina/pc-glance/releases/latest), extract all of it and double-click `Install.cmd`. If Windows shows a blue warning, choose *More info*, then *Run anyway*: the program has no paid signing certificate. Windows asks once when it opens; *Yes* also shows the CPU temperature and the motherboard fans, *No* works without them.
+**Install.** Download `PC-Glance.msi` from [our website](https://www.eztechid.com/support/pc-glance) or the [releases page](https://github.com/AlanZChina/pc-glance/releases/latest) and double-click it. If Windows shows a blue warning, choose *More info*, then *Run anyway*: the program has no paid signing certificate. Windows asks for permission once, during installation. From then on it opens as administrator without asking, which reading the CPU temperature and the motherboard fans needs; *Always open as administrator* in Settings turns that off.
 
 **Good to know.** Tested on Windows 11; Windows 10 should work but has not been tested. Temperatures and fans depend on your hardware, and a dash means it could not be read. Reading the CPU temperature may need PawnIO, a free driver; the program asks before installing it. With the home page open the whole program takes about 500 MB of memory, 3D or not; without WebGL it draws flat parts instead. The figures in the pictures are sample data. The interface is in English and Chinese; other languages are only partly translated.
 
@@ -73,7 +73,7 @@ Free · Open source · No ads · No telemetry
 
 Aplikasi gratis dan open source untuk melihat kondisi komputer dalam sekali pandang: CPU, GPU, RAM, VRAM, suhu, kecepatan kipas, dan pemakaian listrik. Komponen PC Anda dikenali otomatis dan tampil dalam bentuk 3D. Ada 25 gaya widget desktop, termasuk lima gaya 3D dan batik.
 
-**Cara pasang.** Unduh file zip dari [halaman rilis](https://github.com/AlanZChina/pc-glance/releases/latest), ekstrak seluruhnya, lalu klik dua kali `Install.cmd`. Jika muncul peringatan biru dari Windows, pilih *More info*, lalu *Run anyway*, karena program ini belum memakai sertifikat berbayar. Tampilan aplikasi saat ini tersedia dalam bahasa Inggris dan Mandarin.
+**Cara pasang.** Unduh `PC-Glance.msi` dari [situs kami](https://www.eztechid.com/support/pc-glance) atau [halaman rilis](https://github.com/AlanZChina/pc-glance/releases/latest), lalu klik dua kali. Saat pemasangan, Windows meminta izin satu kali. Pilih *Yes*. Jika muncul peringatan biru dari Windows, pilih *More info*, lalu *Run anyway*, karena program ini belum memakai sertifikat berbayar. Tampilan aplikasi saat ini tersedia dalam bahasa Inggris dan Mandarin.
 
 ![界面风格 / Interface styles](docs/pc-glance/styles.jpg)
 
