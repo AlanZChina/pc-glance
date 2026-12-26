@@ -58,48 +58,43 @@ def wordmark(width, letters=(243, 245, 248, 255)):
 
 
 def make_icon_image(size=64, tile=True):
-    """The icon: a turbine seen from the front, with the rev arc of the widget's engines around it, on a black tile
-    (tile=False: without the tile). Small sizes get fewer, thicker blades."""
-    import math
+    """The icon: four level bars on a dark tile, in the four colours the widgets use (blue the processor, violet the
+    graphics card, green the memory, orange the video memory). tile=False: only the bars. Small sizes get wider bars
+    on whole pixels and a lighter edge, so they stay clear on a dark taskbar."""
     small = size <= 40
-    k = 16 if small else 8 if size <= 128 else 4
+    k = 8 if size <= 128 else 4
     s = size * k
-    c = s / 2
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    black, white, orange, track = (20, 23, 28, 255), (244, 246, 248, 255), (255, 150, 30, 255), (58, 66, 76, 255)
     if tile:
-        i = 0 if small else .024 * s
-        d.rounded_rectangle((i, i, s - i - 1, s - i - 1), radius=.225 * s, fill=black, outline=(74, 80, 88, 255),
-                            width=max(1, round(s * (.03 if small else .007))))
-
-    def at(r, a):
-        a = math.radians(a - 90)
-        return c + r * s * math.cos(a), c + r * s * math.sin(a)
-
-    def dot(x, y, r, col):
-        d.ellipse((x - r * s, y - r * s, x + r * s, y + r * s), fill=col)
-
-    def arc(r, w, a0, a1, col):
-        d.arc((c - r * s, c - r * s, c + r * s, c + r * s), a0 - 90, a1 - 90, fill=col, width=round(w * s))
-        for a in (a0, a1):
-            dot(*at(r - w / 2, a), w / 2, col)
-
-    ring, w = (.43, .075) if small else (.41, .055)
-    arc(ring, w, -135, 135, track)
-    arc(ring, w, -135, 48, orange)
-    n, r1, w0, w1 = (6, .32, 22, 36) if small else (9, .31, 14, 25)
-    for b in range(n):
-        left, right = [], []
-        for q in range(25):
-            t = q / 24
-            r, m, half = .09 + (r1 - .09) * t, b * 360 / n + 34 * t ** 1.25, (w0 + (w1 - w0) * t) / 2
-            left.append(at(r, m - half))
-            right.append(at(r, m + half))
-        d.polygon(left + right[::-1], fill=white)
-    dot(c, c, .12 if small else .109, black)
-    dot(c, c, .085 if small else .076, orange)
-    return img.resize((size, size), Image.LANCZOS if k <= 8 else Image.BOX)
+        i = 0 if small else round(.031 * s)
+        box, r = (i, i, s - i - 1, s - i - 1), round((.2 if small else .22) * s)
+        m = Image.new("L", (s, s), 0)
+        ImageDraw.Draw(m).rounded_rectangle(box, radius=r, fill=255)
+        w = k if small else max(2, round(.008 * s))  # the edge: lighter at the top
+        img.paste(_field(s, s, lambda u, v: _mix((108, 120, 142), (52, 60, 76), v) + (255,), 32), (0, 0), m)
+        m = Image.new("L", (s, s), 0)
+        ImageDraw.Draw(m).rounded_rectangle((i + w, i + w, s - i - w - 1, s - i - w - 1), radius=r - w, fill=255)
+        img.paste(_field(s, s, lambda u, v: _mix((35, 42, 56), (11, 14, 21), v) + (255,), 32), (0, 0), m)
+    if small:  # whole pixels: four bars, three gaps
+        bw = max(2, round(size * .15))
+        gap = max(1, round(size * .055))
+        x0, y0, y1 = (size - 4 * bw - 3 * gap) // 2, round(size * .19), size - round(size * .19)
+        bars = [((x0 + n * (bw + gap)) * k, bw * k) for n in range(4)]
+        y0, y1 = y0 * k, y1 * k
+    else:
+        bars = [(round((104 + 80 * n) / 512 * s), round(s / 8)) for n in range(4)]
+        y0, y1 = round(116 / 512 * s), round(396 / 512 * s)
+    colors = (((109, 184, 255), (22, 115, 255)), ((207, 155, 255), (139, 61, 240)),
+              ((111, 229, 154), (31, 169, 87)), ((255, 207, 107), (255, 138, 18)))
+    for (x, w), level, (top, low) in zip(bars, (.86, .58, .38, .70), colors):
+        track = Image.new("L", (s, s), 0)
+        ImageDraw.Draw(track).rounded_rectangle((x, y0, x + w - 1, y1 - 1), radius=w // 2, fill=34)
+        img.alpha_composite(_layer(s, (255, 255, 255), track))
+        t = y1 - round((y1 - y0) * level)
+        m = Image.new("L", (w, y1 - t), 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, w - 1, y1 - t - 1), radius=w // 2, fill=255)
+        img.paste(_field(w, y1 - t, lambda u, v: _mix(top, low, v) + (255,), 4), (x, t), m)
+    return img.convert("RGBa").resize((size, size), Image.LANCZOS if not small else Image.BOX).convert("RGBA")
 
 
 def _original_icon(size=64, tile=True):

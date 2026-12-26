@@ -10,11 +10,15 @@
 免费 · 开源 · 没有广告 · 不收集任何数据
 Free · Open source · No ads · No telemetry
 
-**[⬇ 下载 / Download (Windows 11, 64-bit)](https://github.com/AlanZChina/pc-glance/releases/latest)**
+**[下载 / Download: PC-Glance.msi (Windows 11, 64-bit)](https://github.com/AlanZChina/pc-glance/releases/latest/download/PC-Glance.msi)**
+
+**[官网 / Website](https://www.eztechid.com/support/pc-glance)**
 
 [中文](#中文) · [English](#english) · [Bahasa Indonesia](#bahasa-indonesia)
 
 </div>
+
+![3D 零件，型号直接印在上面 / Parts in 3D, with their real names on them](docs/pc-glance/parts-3d.png)
 
 ![主页 / Home](docs/pc-glance/home-zh.png)
 
