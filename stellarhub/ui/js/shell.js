@@ -955,7 +955,7 @@ sheet.addEventListener('click', e => {
   const act = e.target.closest('[data-act]'); if (act) runAct(act.dataset.act);
 });
 const HOME_URL = 'https://github.com/AlanZChina/pc-glance';
-const EDITION = () => state.edition || '1.2.1';
+const EDITION = () => state.edition || '1.2.2';
 async function runAct(a) {
   if (a === 'admin') askAdmin(true);
   else if (a === 'checkupd') {

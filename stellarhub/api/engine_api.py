@@ -111,10 +111,12 @@ class EngineApi:
         winmgr.wv_visible(self._panel, self._panel_shown)
         winmgr.wv_visible(self._widget, True)   # (re)assert: a widget WebView2 only ever renders while it exists
         if self._sampler:
-            stats = self.settings_get().get("widgetStats") or []
-            gpu_in_widget = any(s.startswith("gpu") or s == "vram" for s in stats)
-            self._sampler.set_active(shown or self._widget is not None or self._panel_shown,
-                                     gpu=shown or self._panel_shown or (self._widget is not None and gpu_in_widget))
+            # an open widget always needs the graphics card: every skin shows its watts and temperature, and the
+            # electricity counter adds those watts up, whatever the list of values in Settings says (that list is not
+            # even saved until it is changed, so asking it left the card unread while the main window was minimized).
+            # A sleeping card, or an idle one on battery, is still left alone (engine/telemetry.py: _card)
+            seen = bool(shown or self._widget is not None or self._panel_shown)
+            self._sampler.set_active(seen, gpu=seen)
 
     # ---------- about ----------
     def project_stats(self):
