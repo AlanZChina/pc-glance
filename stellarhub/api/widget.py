@@ -167,7 +167,7 @@ class WidgetApi:
         """The widget draws its own shape: no rounded corners or border from Windows, and a see-through ground."""
         try:
             hwnd = w.native.Handle.ToInt32()
-            for attr, val in ((33, 1), (34, 0xFFFFFFFE)):
+            for attr, val in ((33, 1), (34, 0xFFFFFFFE), (38, 1)):  # 38, 1: no system backdrop (Windows 11 may lay its dark one under the see-through ground)
                 v = ctypes.c_uint(val)
                 ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), 4)
             from System import Action
