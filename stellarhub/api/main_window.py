@@ -179,10 +179,14 @@ class MainWindowApi:
             self._quit_ok = True
             return True
 
+    # work that only reads: stopping it loses nothing, so quitting does not ask about it (the disk scan starts by itself)
+    ONLY_LOOKS = frozenset(("storage.scan", "storage.duplicates", "remover.background", "remover.trace_scan", "remover.hunter_window",
+                            "drivers.search", "privacy.quick_scan", "privacy.protection", "privacy.persistence", "privacy.perm_details"))
+
     def _confirm_quit_ask(self):
         try:
             from ..engine import jobs
-            busy = jobs.running()
+            busy = [j for j in jobs.running() if j.get("name") not in self.ONLY_LOOKS]
         except Exception:
             return True
         if not busy:
