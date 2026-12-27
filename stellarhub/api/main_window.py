@@ -216,6 +216,16 @@ class MainWindowApi:
             return platform.get("shell").confirm("PC Glance", msg)
         return bool(win.create_confirmation_dialog("PC Glance", msg))
 
+    @staticmethod
+    def _end_within(seconds):
+        """macOS, Linux: a page that is closing never answers what it was asked, and the thread that quits then waited
+        for ever, with the app still there. Whatever happens, it ends after this time."""
+        if platform.POSIX and getattr(sys, "frozen", False):   # (the installed app; tests go on after a quit)
+            from ..app import _leave
+            t = threading.Timer(seconds, _leave)
+            t.daemon = True
+            t.start()
+
     def quit(self, force=False):
         """force: the update, the installer or the administrator relaunch asked for it: never ask."""
         if not force and not self._quitting and not self._confirm_quit():
@@ -225,6 +235,7 @@ class MainWindowApi:
                 return True
             self._quit_started = True
         self._quitting = True
+        self._end_within(15)
         try:  # a profile that is on (Gaming, Quiet) puts everything back first (3.0.0)
             from ..engine import profiles
             profiles.restore()
@@ -242,6 +253,7 @@ class MainWindowApi:
                 hm.quit_flush()
         except Exception as e:
             print("[quit] health:", e)
+        self._end_within(2.5)   # everything is saved by now; only the windows are left to close
         if self._sampler:
             self._sampler.stop()
         try:

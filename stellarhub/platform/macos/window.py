@@ -37,13 +37,7 @@ _HOVERED = set()  # window numbers of the widget while the pointer is on it
 
 
 def _quit(force=False):
-    """The app's own quit; should its windows not close in time, the process ends anyway: Quit always quits."""
-    import time
-    if not _API[0].quit(force):
-        return            # work is running and the person chose to stay
-    time.sleep(3 if force else 6)
-    from ...app import _leave
-    _leave()
+    _API[0].quit(force)   # (it ends the process itself if a window does not close in time)
 
 
 def _app_events():
