@@ -275,7 +275,7 @@ class MacHwinfo(unittest.TestCase):
         self.assertEqual([m["inst"] for m in q["monitors"]], ["610-a050", "10ac-d0b4"])
         self.assertEqual(q["monitors"][0]["maker"], "APP")
         self.assertEqual([c["tech"] for c in q["monConn"]], [11, 10])
-        self.assertEqual(q["ram"], [{"cap": 16 * GB, "speed": None, "maker": "Micron", "part": "", "slot": None, "type": 35}])
+        self.assertEqual(q["ram"], [{"cap": 16 * GB, "speed": None, "maker": "Micron", "part": "", "slot": None, "form": "chip", "type": 35}])
         self.assertEqual(q["disks"], [{"id": "disk0", "name": "APPLE SSD AP0512Z", "media": "SSD", "bus": "NVMe",
                                        "size": 500277790720, "health": "Healthy"}])
         self.assertEqual(q["sysDisk"], "disk0")

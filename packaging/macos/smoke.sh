@@ -20,6 +20,7 @@ look readings-home '{"language": "zh", "colorMode": "light"}' 14; kill $P; sleep
 look readings-widget '{"widgetWasOpen": true, "language": "zh", "colorMode": "dark"}' 14; kill $P; sleep 4
 look readings-3d '{"widgetWasOpen": true, "widgetSkin": "race", "language": "en", "colorMode": "dark"}' 14; kill $P; sleep 4
 unset MACMON
+look real '{"widgetWasOpen": true, "language": "en", "colorMode": "dark"}' 12; osascript -e 'tell application "PC Glance" to quit' || kill $P; sleep 4; kill -0 $P 2>/dev/null && kill $P
 look last '{"widgetWasOpen": true, "language": "en", "colorMode": "dark"}' 20
 ps -axo pid,ppid,%cpu,rss,command | grep -E "PC.Glance|macmon" | grep -v grep > "$S/ps.txt"; cat "$S/ps.txt"
 kill -0 $P && echo "still running" || { echo "it closed by itself"; tail -40 "$S/app-last.log"; exit 1; }
@@ -29,3 +30,4 @@ cp -R "$HOME/Library/Logs/PC Glance" "$S/logs" 2>/dev/null || true
 tail -40 "$S/app-last.log"
 mkdir -p "$S/crash"; cp "$HOME"/Library/Logs/DiagnosticReports/*.ips /Library/Logs/DiagnosticReports/*.ips "$S/crash/" 2>/dev/null
 echo "crash reports:"; ls "$S/crash"
+ls "$S/crash" | grep -iE "macmon|glance" && exit 1 || echo "none of ours"

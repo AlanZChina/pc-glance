@@ -13,6 +13,10 @@ import threading
 import time
 
 IDLE, STALE, RETRY = 20.0, 8.0, 60.0
+# macmon aborts (and macOS files a crash report) when nobody reads its output any more, and PC Glance ends with
+# os._exit, which runs no exit routine. So a small shell holds it: its standard input is a pipe from us that closes
+# when we end, in whatever way, and then it stops macmon first. It lets go of the output, so macmon's own end is seen.
+GUARD = '"$0" pipe -i 1000 < /dev/null & p=$!; exec 1>&-; read x; kill $p 2>/dev/null; wait $p 2>/dev/null'
 _lock = threading.Lock()
 _proc = None
 _last = (0.0, {})
@@ -79,7 +83,7 @@ def _pump(p):
 
 def _end(p):
     try:
-        p.terminate()
+        p.stdin.close()     # the guard stops macmon
         p.wait(2)
     except (OSError, subprocess.SubprocessError):
         try:
@@ -105,7 +109,7 @@ def read():
             try:
                 if not exe:
                     raise OSError("macmon is not there")
-                _proc = subprocess.Popen([exe, "pipe", "-i", "1000"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                _proc = subprocess.Popen(["/bin/sh", "-c", GUARD, exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                          stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
                 threading.Thread(target=_pump, args=(_proc,), daemon=True, name="macmon").start()
             except OSError as e:
