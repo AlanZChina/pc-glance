@@ -27,3 +27,5 @@ kill $P; sleep 5
 pgrep -l macmon && echo "macmon was left behind" || echo "macmon stopped with the app"
 cp -R "$HOME/Library/Logs/PC Glance" "$S/logs" 2>/dev/null || true
 tail -40 "$S/app-last.log"
+mkdir -p "$S/crash"; cp "$HOME"/Library/Logs/DiagnosticReports/*.ips /Library/Logs/DiagnosticReports/*.ips "$S/crash/" 2>/dev/null
+echo "crash reports:"; ls "$S/crash"

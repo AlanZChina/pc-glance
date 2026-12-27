@@ -146,7 +146,7 @@ def parse_memory(data, total=None):
             cap = size_bytes(m.get("SPMemoryDataType")) or total
             if cap:
                 out.append({"cap": cap, "speed": None, "maker": m.get("dimm_manufacturer") or None, "part": "",
-                            "slot": None, "type": MEMORY_TYPES.get(str(m.get("dimm_type") or "").upper())})
+                            "slot": None, "form": "chip", "type": MEMORY_TYPES.get(str(m.get("dimm_type") or "").upper())})
     return out
 
 

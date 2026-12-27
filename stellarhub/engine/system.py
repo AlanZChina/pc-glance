@@ -680,7 +680,7 @@ def _parts(cpu, gpu, rams, slots, board, board_maker, disks):
             "board": word(board), "boardMaker": word(board_maker), "slots": slots,
             "ram": [{"maker": word(m.get("maker")), "part": word(m.get("part")), "gb": round(int(m.get("cap") or 0) / GB, 1),
                      "speed": int(m.get("now") or m.get("speed") or 0), "slot": word(m.get("slot")), "type": kinds.get(m.get("type"), ""),
-                     "form": {8: "dimm", 12: "so"}.get(m.get("form"), "")} for m in rams],
+                     "form": {8: "dimm", 12: "so", "chip": "chip"}.get(m.get("form"), "")} for m in rams],
             "disks": [{"n": word(d.get("id")), "name": word(d.get("name"))} for d in disks]}
 
 
