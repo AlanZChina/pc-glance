@@ -181,7 +181,10 @@ class MainWindowApi:
 
     # work that only reads: stopping it loses nothing, so quitting does not ask about it (the disk scan starts by itself)
     ONLY_LOOKS = frozenset(("storage.scan", "storage.duplicates", "remover.background", "remover.trace_scan", "remover.hunter_window",
-                            "drivers.search", "privacy.quick_scan", "privacy.protection", "privacy.persistence", "privacy.perm_details"))
+                            "drivers.search", "privacy.quick_scan", "privacy.protection", "privacy.persistence", "privacy.perm_details",
+                            "remover.scan", "updater.scan_apps", "updater.scan_windows", "updater.scan_dev", "hangar.scan_installed",
+                            "hangar.search", "hangar.fetch_icons", "optimizer.clean_scan", "optimizer.startup_list", "optimizer.registry_scan",
+                            "debloat.apps_scan", "backups.status", "backups.own_backups"))
 
     def _confirm_quit_ask(self):
         try:
@@ -191,6 +194,7 @@ class MainWindowApi:
             return True
         if not busy:
             return True
+        print("[quit] asks about:", ", ".join(str(j.get("name")) for j in busy), flush=True)
         name = str(busy[0].get("text") or busy[0].get("name") or "")[:60]
         more = len(busy) - 1
         msg = tr("{x} is still running. Quit anyway?", x=name + (f" (+{more})" if more > 0 else ""))
