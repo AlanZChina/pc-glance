@@ -31,7 +31,8 @@ function glide(s) {
 /* cap：反光最亮到多少，压在数字上的玻璃用，数字永远看得清 */
 export const film = (rough = .04, k = 1, cap = 0) => { const m = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: rough, metalness: 0, clearcoat: 1, clearcoatRoughness: rough, specularIntensity: k, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <premultiplied_alpha_fragment>', `gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));${cap ? ` { float c = ${cap.toFixed(3)}, a = gl_FragColor.a; if (a > c * .5) { float q = c * (1. - .5 * exp(1. - a / (c * .5))); gl_FragColor *= q / a; } }` : ''}`); }; m.customProgramCacheKey = () => 'film' + cap; return m; };
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const FONT = '"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI",sans-serif';
+/* text is set on its baseline, MID below the middle: Safari's own 'middle' puts large figures higher than Chrome's */
+const FONT = '"Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI",-apple-system,"PingFang SC",sans-serif', MID = .276;
 
 /* ---------- 形状 ---------- */
 function rr(w, h, r) {
@@ -53,11 +54,11 @@ function decal(w, h, draw, o = {}) {
   if (o.flat) return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 })); /* 印刷的标签：不吃灯光，字清楚 */
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(0xffffff, o.rough ?? .55, o.metal ?? 0, { map: tex(c), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, ...(o.m || {}) }));
 }
-const say = (g, s, x, y, px, weight = 600, col = '#fff', align = 'left', sp = 0) => { g.font = `${weight} ${px}px ${FONT}`; g.fillStyle = col; g.textAlign = align; g.textBaseline = 'middle'; g.letterSpacing = sp + 'px'; g.fillText(s, x, y); };
+const say = (g, s, x, y, px, weight = 600, col = '#fff', align = 'left', sp = 0) => { g.font = `${weight} ${px}px ${FONT}`; g.fillStyle = col; g.textAlign = align; g.textBaseline = 'alphabetic'; g.letterSpacing = sp + 'px'; g.fillText(s, x, y + px * MID); };
 /* 写牌子：按牌子库里的字形和颜色。返回占的宽度 */
 function logo(g, k, x, y, px, dark = 1, align = 'left', max = 1e9) {
   const f = q => { g.font = `${k.i ? 'italic ' : ''}${k.w || 700} ${q}px ${FONT}`; g.letterSpacing = (k.s || 0) * q + 'px'; return g.measureText(k.t).width; };
-  let w = f(px); if (w > max) { px *= max / w; w = f(px); } g.fillStyle = dark ? (k.d || '#fff') : k.c; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(k.t, x, y); return w;
+  let w = f(px); if (w > max) { px *= max / w; w = f(px); } g.fillStyle = dark ? (k.d || '#fff') : k.c; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillText(k.t, x, y + px * MID); return w;
 }
 const line = (g, s, x, y, px, w, col, align, max) => { g.font = `${w} ${px}px ${FONT}`; g.letterSpacing = '0px'; const q = g.measureText(s).width; say(g, s, x, y, q > max ? px * max / q : px, w, col, align); };
 /* 地上的软影子 */
@@ -149,7 +150,7 @@ export function gpu(o = {}) {
   /* 顶边：左边是哪家做的，右边是什么芯片 */
   const top = decal(L - .3, .56, (g, w, h) => {
     const k = o.b, s = o.series ?? 'GEFORCE RTX'; let used = 0; if (k) used = logo(g, k, w * .035, h * .53, h * (N > 1 ? .74 : .6), 1, 'left', w * (N > 1 ? .46 : .9));
-    if (N > 1 || !k) { g.font = `600 ${h * .46}px ${FONT}`; g.letterSpacing = h * .05 + 'px'; g.fillStyle = '#dfe4ea'; g.textAlign = k ? 'right' : 'center'; g.fillText(s, k ? w * .97 : w / 2, h * .53, w * .9 - used); }
+    if (N > 1 || !k) { g.font = `600 ${h * .46}px ${FONT}`; g.letterSpacing = h * .05 + 'px'; g.fillStyle = '#dfe4ea'; g.textAlign = k ? 'right' : 'center'; g.textBaseline = 'alphabetic'; g.fillText(s, k ? w * .97 : w / 2, h * (.53 + .46 * MID), w * .9 - used); }
   }, { k: 230 }); top.rotation.x = -PI / 2; top.position.set(0, H / 2 + .014, .2); G.add(top);
   G.add(mesh(new THREE.BoxGeometry(L - .1, .02, .05), new THREE.MeshBasicMaterial({ color: o.led ?? 0x76b900 }), 0, H / 2 + .012, .54));
   if (o.b?.a) xs.forEach(x => G.add(new THREE.Mesh(new THREE.TorusGeometry(1.0, .016, 8, 90), mat(o.b.a, .4, .2)).translateX(x).translateZ(.565)));
@@ -373,6 +374,8 @@ export class Solo {
       if (this.sw < 1) { this.sw += dt / 1.2; const q = Math.min(1, this.sw); gx = -1.3 + 2.6 * q; gk = .5 + 1.1 * Math.sin(q * PI); go = true; } if (this.t0 < 1) { this.t0 += dt / 1.05; const z = 1 - Math.pow(1 - Math.min(1, this.t0), 4); ry = (1 - z) * -1.5; k = .55 + .45 * z; go = true; }
       for (const [n, m] of Object.entries(this.at)) { if (!m.isObject3D) continue; if (!this.big.has(m)) this.big.set(m, [m.scale.x, 1]); const b = this.big.get(m), to = n === this.near ? 1.055 : 1; if (Math.abs(b[1] - to) > .001) { b[1] += (to - b[1]) * e; m.scale.setScalar(b[0] * b[1]); go = true; } }
     }
+    /* without animations the levels still go to where the figures are, at once */
+    if (still && go) for (let n = 0; n < 4; n++) alive(i, 1);
     if (!go) return; i.g.rotation.x = i.bx + this.rx; i.g.rotation.y = i.by + this.ry + ry; i.g.scale.setScalar(k); aim(i, this.w, this.h); lit(i, gx, gk); this.r.render(i.s, i.cam); this.frames++;
   }
   dispose() { if (this.dead) return; this.dead = true; free(this.i.s); this.env.dispose(); this.r.dispose(); this.r.forceContextLoss(); }

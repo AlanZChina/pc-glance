@@ -71,18 +71,26 @@ def _app_events():
         if _API:
             threading.Thread(target=_API[0].show_main, daemon=True, name="reopen").start()
         return True
-    objc.classAddMethods(BrowserView.AppDelegate, [
-        objc.selector(applicationShouldTerminate_, selector=b"applicationShouldTerminate:", signature=b"Q@:@"),
-        objc.selector(applicationShouldHandleReopen_hasVisibleWindows_, selector=b"applicationShouldHandleReopen:hasVisibleWindows:", signature=b"Z@:@Z"),
-    ])
 
     def isKeyWindow(self):
         return self.windowNumber() in _HOVERED or objc.super(BrowserView.WindowHost, self).isKeyWindow()
 
     def acceptsFirstMouse_(self, event):
         return True
-    objc.classAddMethods(BrowserView.WindowHost, [objc.selector(isKeyWindow, selector=b"isKeyWindow", signature=b"Z@:")])
-    objc.classAddMethods(BrowserView.WebKitHost, [objc.selector(acceptsFirstMouse_, selector=b"acceptsFirstMouse:", signature=b"Z@:@")])
+
+    def add(cls, fn, name, *signatures):   # each on its own; PyObjC takes only the signature the system declares
+        err = None
+        for sig in signatures:
+            try:
+                objc.classAddMethods(cls, [objc.selector(fn, selector=name, signature=sig)])
+                return
+            except Exception as e:  # noqa: BLE001
+                err = e
+        print("app events:", name, err, flush=True)
+    add(BrowserView.AppDelegate, applicationShouldTerminate_, b"applicationShouldTerminate:", b"Q@:@", b"I@:@")
+    add(BrowserView.AppDelegate, applicationShouldHandleReopen_hasVisibleWindows_, b"applicationShouldHandleReopen:hasVisibleWindows:", b"Z@:@Z", b"B@:@B", b"c@:@c")
+    add(BrowserView.WindowHost, isKeyWindow, b"isKeyWindow", b"Z@:", b"B@:", b"c@:")
+    add(BrowserView.WebKitHost, acceptsFirstMouse_, b"acceptsFirstMouse:", b"Z@:@", b"B@:@", b"c@:@")
 
 
 def _hover_class():

@@ -24,8 +24,8 @@ gone() {   # Quit has to end it by itself
 point() { "$PY" -c "import Quartz,time
 for i in range(12):
     Quartz.CGEventPost(0, Quartz.CGEventCreateMouseEvent(None, 5, ($1+i, $2), 0)); time.sleep(.05)" || true; }
-PY="$(command -v python)"
-quit() { osascript -e 'tell application "PC Glance" to quit' > /dev/null 2>&1; gone "$1"; }
+PY="$PWD/build/venv-macos/bin/python"; "$PY" -m pip install --disable-pip-version-check -q pyobjc-framework-Quartz
+quit() { osascript -e 'tell application "PC Glance" to quit' 2>&1 | head -2; gone "$1"; }
 look first '{"language": "en", "colorMode": "dark"}' 15; kill $P; sleep 4
 export MACMON="$PWD/packaging/macos/fake_macmon.sh"
 look readings-home '{"language": "zh", "colorMode": "light"}' 14; kill $P; sleep 4
@@ -33,7 +33,7 @@ look readings-widget '{"widgetWasOpen": true, "language": "zh", "colorMode": "da
 look readings-3d '{"widgetWasOpen": true, "widgetSkin": "race", "language": "en", "colorMode": "dark"}' 14; kill $P; sleep 4
 for k in shelf twin tanks tower chips; do
   look skin-$k '{"widgetWasOpen": true, "widgetSkin": "'$k'", "language": "zh", "colorMode": "light"}' 11
-  point 640 150; sleep 1; screencapture -x "$S/skin-$k-hover.png"; point 60 700; quit $k; sleep 1
+  point 470 170; sleep 1; screencapture -x "$S/skin-$k-hover.png"; point 60 700; quit $k; sleep 1
 done
 # the window closed with its red button: a click on the Dock icon brings it back, and Quit still quits
 look closed '{"language": "en", "colorMode": "dark"}' 11
