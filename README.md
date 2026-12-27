@@ -12,6 +12,8 @@ Free · Open source · No ads · No telemetry
 
 **[下载 / Download: PC-Glance.msi (Windows 11, 64-bit)](https://github.com/AlanZChina/pc-glance/releases/latest/download/PC-Glance.msi)**
 
+**[苹果电脑试用版 / Mac trial: PC-Glance.dmg (Apple chip, macOS 13+)](https://github.com/AlanZChina/pc-glance/releases/download/v1.2.2-mac/PC-Glance.dmg)** · [说明 / Notes](https://github.com/AlanZChina/pc-glance/releases/tag/v1.2.2-mac)
+
 **[官网 / Website](https://www.eztechid.com/support/pc-glance)**
 
 [中文](#中文) · [English](#english) · [Bahasa Indonesia](#bahasa-indonesia)
