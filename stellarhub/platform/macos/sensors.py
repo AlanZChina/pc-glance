@@ -5,8 +5,8 @@
   - Battery: `ioreg -a -r -n AppleSmartBattery`: cycles, design and full capacity (mAh x voltage), the power now.
   - Wi-Fi: CoreWLAN's RSSI through pyobjc when it is there (the network's name needs Location permission since macOS
     14: it is not asked).
-  - Not available without administrator rights (powermetrics / SMC): the CPU temperature, its power, its real clock
-    and the fans. Those keys are left out, and the interface shows "—", as on a Windows PC without sensors.
+  - Temperatures, power, clocks and fans: macmon (macmon.py, PC Glance). What this Mac does not report is left out,
+    and the interface shows "—", as on a Windows PC without sensors.
 
 ioreg starts a process (~20-40 ms), so the graphics are read at most every 2 s and the battery every 10 s; read()
 returns the last values in between. Owner: WP-B."""
@@ -15,6 +15,8 @@ import shutil
 import subprocess
 import threading
 import time
+
+from . import macmon
 
 NATIVE = False
 GPU_EVERY, BATTERY_EVERY, WIFI_EVERY = 2.0, 10.0, 10.0
@@ -50,7 +52,8 @@ def parse_accelerators(items):
         integrated = cls.startswith(("AGX", "IntelAccelerator", "IGAccel", "AppleIntel")) or "Intel" in cls
         used = ps.get("vramUsedBytes")
         total = it.get("VRAM,totalMB")
-        cards.append({"util": float(util) if isinstance(util, (int, float)) else None, "integrated": integrated,
+        shared = ps.get("In use system memory")
+        cards.append({"shared": round(shared / 1024 ** 3, 2) if isinstance(shared, int) and integrated else None, "util": float(util) if isinstance(util, (int, float)) else None, "integrated": integrated,
                       "vram": round(used / 1024 ** 3, 2) if isinstance(used, int) and not integrated else None,
                       "vramTotal": round(total / 1024) if isinstance(total, int) and total and not integrated else None,
                       "name": str(it.get("model") or cls)})
@@ -59,6 +62,7 @@ def parse_accelerators(items):
     igpu = next((c for c in cards if c["integrated"]), None)
     if igpu is not None:
         out["igpu"] = igpu["util"]
+        out["gpuShared"] = igpu["shared"]     # what the graphics use of the memory both share
     if dgpus:
         m = dgpus[0]
         out.update(gpu=m["util"], vram=m["vram"], vramTotal=m["vramTotal"], gpuState="active")
@@ -136,9 +140,25 @@ def disk_temps(ids=None):
     return {}
 
 
+def _kinds():
+    """[0, 0, 1, 1...]: 1 for each performance core, 0 for each efficiency core (macOS numbers those first); [] when
+    there are not exactly two kinds."""
+    n = []
+    for i in (0, 1, 2):
+        try:
+            r = subprocess.run(["sysctl", "-n", f"hw.perflevel{i}.logicalcpu"], capture_output=True, text=True, timeout=5)
+            if r.returncode == 0 and r.stdout.strip().isdigit():
+                n.append(int(r.stdout))
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return [0] * n[1] + [1] * n[0] if len(n) == 2 else []
+
+
 def read():
     """base.sensors.read."""
     out = {}
+    out["coreKinds"] = _every("kinds", 1e9, _kinds) or []
+    out.update(macmon.read())
     out.update(_every("gpu", GPU_EVERY, lambda: parse_accelerators(_ioreg(["-r", "-d", "1", "-c", "IOAccelerator"]))))
     out.update(_every("bat", BATTERY_EVERY, lambda: parse_battery(_ioreg(["-r", "-n", "AppleSmartBattery"]))))
     sig = _every("wifi", WIFI_EVERY, lambda: {"wifiSignal": _wifi()})

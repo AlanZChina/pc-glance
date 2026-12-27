@@ -1,12 +1,12 @@
 """macOS: open at login, in the menu bar (base.autostart): a LaunchAgent of the user,
-~/Library/LaunchAgents/io.github.estebanarosemena.stellarhub.plist (RunAtLoad, ProgramArguments [exe, ..., --tray]).
+~/Library/LaunchAgents/io.github.alanzchina.pcglance.plist (RunAtLoad, ProgramArguments [exe, ..., --tray]).
 macOS 13+ tells the user "a background item was added": that is expected. launchd reads the file at the next login;
 nothing is loaded now (the app is running already). The command is the same text as on Windows ('"<exe>" --tray'),
 kept as ProgramArguments (no shell between). Owner: WP-A."""
 import os
 import shlex
 
-LABEL = "io.github.estebanarosemena.stellarhub"
+LABEL = "io.github.alanzchina.pcglance"
 _UNREAD = object()
 
 

@@ -834,7 +834,7 @@ class Sampler:
     _POSIX_KEYS = ("cpuFreq", "cpuTemp", "cpuTempSrc", "cpuPower", "fanCpu", "gpu", "igpu", "gpuTemp", "gpuPower",
                    "gpuClock", "vram", "vramTotal", "fanGpu", "gpuState", "gpus", "gpuHotspot", "gpuMemTemp", "gpuVolt",
                    "gpuMemClock", "batteryPower", "batteryHealth", "batteryCycles", "batteryDesignWh",
-                   "batteryFullWh", "wifiSignal")
+                   "batteryFullWh", "wifiSignal", "coreKinds", "clockBig", "clockSmall", "board", "gpuShared")
 
     def _sample_posix(self):
         """The same sample as sample() (same keys, same units) from psutil, and from the platform layer's sensors.read()

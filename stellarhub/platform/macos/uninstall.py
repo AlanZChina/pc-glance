@@ -23,7 +23,7 @@ from ...i18n import tr
 from ..posix import packages as P
 from ..posix import uninstall as U
 
-SELF_IDS = ("com.stellarhub.app", "io.github.estebanarosemena.stellarhub")
+SELF_IDS = ("io.github.alanzchina.pcglance", "com.stellarhub.app", "io.github.estebanarosemena.stellarhub")
 
 # (folder under ~/Library, how the bundle id names things there, group)
 #   "dir": <id> exactly   "plist": <id>.plist   "prefix": <id>* (files or folders)   "suffix": *.<id> (group containers)

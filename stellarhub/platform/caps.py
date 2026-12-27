@@ -93,7 +93,8 @@ _POSIX_FEATURES = {
 }
 _TABLE = {
     "windows": ({m: True for m in MODULES}, {f: True for f in FEATURES}),
-    "macos": ({m: m in PORTABLE_MODULES or m in PHASE2_MODULES for m in MODULES}, dict(_POSIX_FEATURES)),
+    "macos": ({m: m in PORTABLE_MODULES or m in PHASE2_MODULES for m in MODULES},
+              dict(_POSIX_FEATURES, **{"sensors.cpuTemp": True})),   # PC Glance: macmon
     # plan 2.6: hwmon gives the processor's (and the cards', the drives') temperatures without root
     "linux": ({m: m in PORTABLE_MODULES or m in PHASE2_MODULES for m in MODULES},
               dict(_POSIX_FEATURES, **{"sensors.cpuTemp": True, "optimizer.performance": True})),

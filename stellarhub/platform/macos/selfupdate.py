@@ -21,8 +21,8 @@ import sys
 from ..posix.selfupdate import FROZEN, Refused, lock, spawn, under, wait_pid, writable  # noqa: F401
 
 NATIVE = False
-STAGE = ".StellarHub.update"
-APP = "StellarHub.app"
+STAGE = ".PC Glance.update"
+APP = "PC Glance.app"
 
 
 def bundle(exe=None):
@@ -40,7 +40,7 @@ def bundle(exe=None):
 
 
 def _exe(app):
-    return os.path.join(app, "Contents", "MacOS", "StellarHub")
+    return os.path.join(app, "Contents", "MacOS", "PC-Glance")
 
 
 def asset_kind(portable=False):

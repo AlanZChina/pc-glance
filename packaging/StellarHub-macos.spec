@@ -18,7 +18,7 @@ ROOT = os.path.dirname(SPECPATH)  # noqa: F821  (SPECPATH is provided by PyInsta
 ASSETS = os.path.join(ROOT, "build", "assets")
 
 sys.path.insert(0, ROOT)
-from stellarhub import VERSION, i18n as _i18n  # noqa: E402
+from stellarhub import EDITION, i18n as _i18n  # noqa: E402
 _i18n.build_bundles(os.path.join(ROOT, "stellarhub", "ui", "i18n"))
 _missing = [f"{c}{x}" for c in _i18n.CODES[1:] for x in (".json", ".py.json")
             if not os.path.isfile(os.path.join(ROOT, "stellarhub", "ui", "i18n", "_bundle", c + x))]
@@ -31,7 +31,10 @@ ENTITLEMENTS = os.path.join(SPECPATH, "macos", "entitlements.plist") if IDENTITY
 a = Analysis(  # noqa: F821
     [os.path.join(ROOT, "run.py")],
     pathex=[ROOT],
+    binaries=[(os.path.join(ROOT, "build", "macmon", "macmon"), ".")],   # MIT, unchanged: platform/macos/macmon.py
     datas=[
+        (os.path.join(ROOT, "LICENSE"), "licenses"),
+        (os.path.join(ROOT, "build", "macmon", "LICENSE-macmon.txt"), "licenses"),
         (os.path.join(ROOT, "stellarhub", "ui"), os.path.join("stellarhub", "ui")),
         (os.path.join(ASSETS, "project_stats.json"), "stellarhub"),
     ],
@@ -60,7 +63,7 @@ exe = EXE(  # noqa: F821
     a.scripts,
     [],
     exclude_binaries=True,
-    name="StellarHub",
+    name="PC-Glance",
     console=False,
     disable_windowed_traceback=True,
     upx=False,
@@ -72,24 +75,24 @@ exe = EXE(  # noqa: F821
 coll = COLLECT(exe, a.binaries, a.datas, upx=False, name="StellarHub")  # noqa: F821
 app = BUNDLE(  # noqa: F821
     coll,
-    name="StellarHub.app",
+    name="PC Glance.app",
     icon=os.path.join(ASSETS, "StellarHub.icns"),
-    bundle_identifier="io.github.estebanarosemena.stellarhub",
-    version=VERSION,
+    bundle_identifier="io.github.alanzchina.pcglance",
+    version=EDITION,
     codesign_identity=IDENTITY,
     entitlements_file=ENTITLEMENTS,
     info_plist={
-        "CFBundleName": "StellarHub",
-        "CFBundleDisplayName": "StellarHub",
-        "CFBundleShortVersionString": VERSION,
-        "CFBundleVersion": VERSION,
+        "CFBundleName": "PC Glance",
+        "CFBundleDisplayName": "PC Glance",
+        "CFBundleShortVersionString": EDITION,
+        "CFBundleVersion": EDITION,
         "LSMinimumSystemVersion": "13.0",
         "LSApplicationCategoryType": "public.app-category.utilities",
         "LSUIElement": False,
         "NSHighResolutionCapable": True,
         "NSRequiresAquaSystemAppearance": False,
-        "NSHumanReadableCopyright": "Esteban Arosemena. GNU GPL v3.",
+        "NSHumanReadableCopyright": "Based on StellarHub 4.3.0 by Esteban Arosemena. GNU GPL v3.",
         # the window and the engine talk over a port on this Mac (the single instance, the interface's own server)
-        "NSLocalNetworkUsageDescription": "StellarHub's window talks to its engine through a port on this Mac.",
+        "NSLocalNetworkUsageDescription": "PC Glance's window talks to its engine through a port on this Mac.",
     },
 )

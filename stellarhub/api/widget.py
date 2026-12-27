@@ -78,6 +78,8 @@ class WidgetApi:
         every = kind == "all"
         if not every and kind not in kinds:
             return None
+        if platform.POSIX:
+            return self._top_posix(kinds if every else (kind,), 20 if every else 10)
         card = every or kind in ("gpu", "vram")
         import os
         import re
@@ -162,9 +164,49 @@ class WidgetApi:
                 g[k] = round(g[k], 1)
         return {"list": top, "sum": round(sum(g["cpu"] for g in groups.values()), 1)}
 
+    def _top_posix(self, kinds, most):
+        """widget_top on macOS / Linux: psutil, one line per app. macOS does not tell an ordinary user what each program
+        takes of the graphics card, so those lists stay empty; other users' processes are not readable and left out."""
+        import os
+        import time
+        import psutil
+
+        def snap():
+            out = {}
+            for p in psutil.process_iter(["name", "exe", "cpu_times", "memory_info", "create_time"]):
+                i = p.info
+                if i["cpu_times"] and i["memory_info"]:
+                    out[(p.pid, i["create_time"])] = (i["name"] or "?", i["exe"] or "", i["cpu_times"].user + i["cpu_times"].system, i["memory_info"].rss / 1048576)
+            return time.monotonic(), out
+        with self._top_lock:
+            prev = self._top_prev
+            if prev is None or time.monotonic() - prev[0] > 10:
+                prev = snap()
+            if time.monotonic() - prev[0] < 0.4:
+                time.sleep(0.6)
+            now = self._top_prev = snap()
+        dt, n, groups = max(0.2, now[0] - prev[0]), psutil.cpu_count() or 1, {}
+        for key, (name, exe, used, ram) in now[1].items():
+            app = next((x[:-4] for x in exe.split("/") if x.endswith(".app")), "")   # the outer app: its helpers count for it
+            label = app or os.path.basename(exe) or name
+            g = groups.setdefault(label.lower(), {"key": label.lower(), "n": label, "exe": os.path.basename(exe) or name, "k": 0, "cpu": 0.0, "gpu": 0.0, "ram": 0.0, "vram": 0.0, "pid": key[0]})
+            old = prev[1].get(key)
+            g["k"] += 1
+            g["ram"] += ram
+            g["cpu"] += max(0.0, used - (old[2] if old else 0.0)) / dt / n * 100
+        top, seen = [], set()
+        for k in kinds:
+            for g in [g for g in sorted(groups.values(), key=lambda g: -g[k]) if g[k] >= 0.05][:most]:
+                if g["key"] not in seen:
+                    seen.add(g["key"])
+                    top.append({x: round(v, 1) if isinstance(v, float) else v for x, v in g.items()})
+        return {"list": top, "sum": round(sum(g["cpu"] for g in groups.values()), 1)}
+
     @staticmethod
     def _widget_no_frame(w):
         """The widget draws its own shape: no rounded corners or border from Windows, and a see-through ground."""
+        if platform.POSIX:   # pywebview's own transparent window is enough there
+            return
         try:
             hwnd = w.native.Handle.ToInt32()
             for attr, val in ((33, 1), (34, 0xFFFFFFFE), (38, 1)):  # 38, 1: no system backdrop (Windows 11 may lay its dark one under the see-through ground)
@@ -369,6 +411,18 @@ class WidgetApi:
     def widget_room(self, width, height):
         """Which way the widget can grow by width x height (CSS px) to show the skin list beside it: x R or L (the right
         first), y D or U, and h, the tallest it can be there."""
+        if platform.POSIX:
+            try:
+                g, w, h = self._widget, int(width), int(height)
+                x, y = g.x, g.y
+                s = next((s for s in _screens() if s.x <= x + g.width / 2 < s.x + s.width and s.y <= y + g.height / 2 < s.y + s.height), None) or _screens()[0]
+                right, bottom = s.x + s.width, s.y + s.height
+                down = y + g.height + h <= bottom or bottom - y >= y + g.height - s.y
+                return {"x": "R" if x + g.width + w <= right or x - w < s.x else "L", "y": "D" if down else "U",
+                        "h": int(bottom - y if down else y + g.height - s.y)}
+            except Exception as e:  # noqa: BLE001
+                print("widget_room:", e)
+                return {"x": "R", "y": "D"}
         try:
             class Info(ctypes.Structure):
                 _fields_ = [("size", ctypes.c_ulong), ("all", ctypes.c_long * 4), ("work", ctypes.c_long * 4), ("flags", ctypes.c_ulong)]

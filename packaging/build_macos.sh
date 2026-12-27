@@ -32,8 +32,8 @@ PINS=(pyinstaller==6.22.3 pyinstaller-hooks-contrib==2026.9 pywebview==6.2.1 psu
 warn() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::warning::$*"; else echo "WARNING: $*" >&2; fi; }
 
 PY="${PYTHON:-python3}"
-VERSION="$("$PY" -c 'import re; print(re.search(r"VERSION = \"(.+)\"", open("stellarhub/__init__.py").read()).group(1))')"
-echo "StellarHub $VERSION (macOS arm64)"
+VERSION="$("$PY" -c 'import re; print(re.search(r"EDITION = \"(.+?)\"", open("stellarhub/__init__.py").read()).group(1))')"
+echo "PC Glance $VERSION (macOS arm64)"
 [ "$(uname -m)" = "arm64" ] || { echo "Build on Apple Silicon (arm64)"; exit 1; }
 mkdir -p build/logs dist
 TMPD="$(mktemp -d)"
@@ -80,12 +80,24 @@ else
     warn "No Developer ID certificate (decision D2): StellarHub.app is signed ad hoc and not notarized. macOS 15+ asks the user to allow it once in System Settings > Privacy & Security."
 fi
 
+# 4b. macmon (MIT): the release its author publishes, checked against its known digest
+MACMON=0.13.0
+MACMON_SHA=e63335d335973f3651f8aeea5192a97dcc1199bbb035f0d87b5173badebdf44d
+mkdir -p build/macmon/x
+curl -fsSL -o build/macmon/macmon.tgz "https://github.com/vladkens/macmon/releases/download/v$MACMON/macmon-v$MACMON-aarch64-apple-darwin.tar.gz"
+echo "$MACMON_SHA  build/macmon/macmon.tgz" | shasum -a 256 -c -
+tar -xzf build/macmon/macmon.tgz -C build/macmon/x
+cp "$(find build/macmon/x -type f -name macmon | head -1)" build/macmon/macmon
+chmod +x build/macmon/macmon
+curl -fsSL -o build/macmon/LICENSE-macmon.txt "https://raw.githubusercontent.com/vladkens/macmon/v$MACMON/LICENSE"
+grep -q "MIT License" build/macmon/LICENSE-macmon.txt
+
 # 5. the .app
 echo "  pyinstaller..."
 STELLARHUB_MACOS_IDENTITY="$IDENTITY" "$VPY" -m PyInstaller packaging/StellarHub-macos.spec --noconfirm --clean \
     --log-level WARN --distpath build/dist-macos --workpath build/work-macos
-APP="$ROOT/build/dist-macos/StellarHub.app"
-EXE="$APP/Contents/MacOS/StellarHub"
+APP="$ROOT/build/dist-macos/PC Glance.app"
+EXE="$APP/Contents/MacOS/PC-Glance"
 test -x "$EXE"
 lipo -archs "$EXE" | grep -qw arm64 || { echo "StellarHub is not arm64: $(lipo -archs "$EXE")"; exit 1; }
 if [ -z "$IDENTITY" ] && ! codesign --verify --deep --strict "$APP" 2> /dev/null; then
@@ -114,7 +126,7 @@ elif [ -n "$IDENTITY" ]; then
 fi
 
 # 7. the .zip the app updates from (after stapling: the ticket changes the bundle)
-ZIP="dist/StellarHub-$VERSION-macos-arm64.zip"
+ZIP="dist/PC-Glance-$VERSION-macos-arm64.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$APP" "$ZIP"
 shasum -a 256 "$ZIP" | awk '{print toupper($1) "  " f}' f="$(basename "$ZIP")" > "$ZIP.sha256"
@@ -123,14 +135,14 @@ echo "  zip: $ZIP ($(du -h "$ZIP" | cut -f1))"
 [ "$WHAT" = "app" ] && exit 0
 
 # 8. the .dmg: the app and a link to /Applications to drag it onto
-DMG="dist/StellarHub-$VERSION-macos-arm64.dmg"
+DMG="dist/PC-Glance-$VERSION-macos-arm64.dmg"
 STAGE="$TMPD/dmg"
 mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/StellarHub.app"
+ditto "$APP" "$STAGE/PC Glance.app"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
 for i in 1 2 3; do  # hdiutil sometimes finds the image "busy" on CI machines
-    if hdiutil create -volname "StellarHub $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" > /dev/null; then break; fi
+    if hdiutil create -volname "PC Glance $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" > /dev/null; then break; fi
     [ "$i" = 3 ] && { echo "hdiutil failed"; exit 1; }
     sleep 5
 done

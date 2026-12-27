@@ -64,7 +64,7 @@ class Tray:
             button = item.button() if hasattr(item, "button") else None
             if button is not None:
                 button.setImage_(img)
-                button.setToolTip_("StellarHub")
+                button.setToolTip_("PC Glance")
             else:
                 item.setImage_(img)
             self.item = item
@@ -141,7 +141,7 @@ class Tray:
         except Exception:  # noqa: BLE001
             pass
 
-    def notify(self, text, title="StellarHub", on_click=None):
+    def notify(self, text, title="PC Glance", on_click=None):
         """A notification from the app (osascript); on_click cannot be told and is not run."""
         import threading
         from . import shell

@@ -175,7 +175,7 @@ function read() {
   Object.assign(d.cpu, { temp: v.cpuTemp, watt: v.cpuPower, load: v.cpu, max: Math.max(65, cpuPeak * 1.08) }); Object.assign(d.gpu, { temp: v.gpuTemp, watt: v.gpuPower, load: v.gpu, max: v.gpuPowerLimit || 250 });
   for (const x of [d.cpu, d.gpu]) { x.q = Math.max(0, Math.min(1, ok(x.watt) ? x.watt / x.max : (x.load || 0) / 100)); x.ld = x.ld === undefined ? x.load || 0 : x.ld + ((x.load || 0) - x.ld) * .35; x.hot = Math.max(ok(x.temp) ? x.temp : 40, busy(x.ld)); x.p = ok(x.load) ? Math.max(0, Math.min(1, x.load / 100)) : x.q; }
   const G = [1, 2, 3, 4, 6, 8, 10, 11, 12, 16, 20, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512], full = t => G.find(x => x >= t - .3) || Math.round(t);
-  for (const [o, u, t] of [[d.ram, v.ram, v.ramTotal], [d.vram, v.vram, v.vramTotal]]) Object.assign(o, { u, t, k: ok(u) && t ? Math.min(1, u / t) : null, full: t ? full(t) : null, lv: !t ? 'ok' : u / t > .9 ? 'red' : u / t > .78 ? 'hot' : 'ok' });
+  for (const [o, u, t] of [[d.ram, v.ram, v.ramTotal], [d.vram, ok(v.vram) || !ok(v.gpuShared) ? v.vram : v.gpuShared, ok(v.vram) || !ok(v.gpuShared) ? v.vramTotal : v.ramTotal]]) Object.assign(o, { u, t, k: ok(u) && t ? Math.min(1, u / t) : null, full: t ? full(t) : null, lv: !t ? 'ok' : u / t > .9 ? 'red' : u / t > .78 ? 'hot' : 'ok' });
   if (ok(v.cpuPower) || ok(v.gpuPower)) { const w = (v.cpuPower || 0) + (v.gpuPower || 0); d.w = d.w === undefined ? w : d.w + (w - d.w) * .3; d.perDay = d.w * 24 / 1000; } else d.perDay = null;
   const t = miles.today(); d.today = (t[0] + t[1]) / 1000;
   extra.forEach(x => { const [a, b] = x.val(v); d.more[x.k] = [a, b]; });

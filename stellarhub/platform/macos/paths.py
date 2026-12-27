@@ -8,15 +8,15 @@ def _library(*parts):
 
 
 def data_dir():
-    return _library("Application Support", "StellarHub")
+    return _library("Application Support", "PC Glance")
 
 
 def local_dir():
-    return _library("Caches", "StellarHub")
+    return _library("Caches", "PC Glance")
 
 
 def log_dir():
-    return _library("Logs", "StellarHub")
+    return _library("Logs", "PC Glance")
 
 
 def machine_dir():
