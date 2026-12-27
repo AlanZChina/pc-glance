@@ -17,13 +17,30 @@ look() {   # name, settings, seconds: opens the app with them and takes a pictur
   "$A/Contents/MacOS/PC-Glance" > "$S/app-$1.log" 2>&1 & P=$!
   sleep "$3"; screencapture -x "$S/$1.png" || true
 }
+gone() {   # Quit has to end it by itself
+  for i in $(seq 1 14); do kill -0 $P 2>/dev/null || { echo "quit ok ($1, ${i}s)"; return; }; sleep 1; done
+  echo "QUIT DID NOT WORK: $1"; echo "$1" >> "$S/quit-failed.txt"; kill -9 $P
+}
+point() { "$PY" -c "import Quartz,time
+for i in range(12):
+    Quartz.CGEventPost(0, Quartz.CGEventCreateMouseEvent(None, 5, ($1+i, $2), 0)); time.sleep(.05)" || true; }
+PY="$(command -v python)"
+quit() { osascript -e 'tell application "PC Glance" to quit' > /dev/null 2>&1; gone "$1"; }
 look first '{"language": "en", "colorMode": "dark"}' 15; kill $P; sleep 4
 export MACMON="$PWD/packaging/macos/fake_macmon.sh"
 look readings-home '{"language": "zh", "colorMode": "light"}' 14; kill $P; sleep 4
 look readings-widget '{"widgetWasOpen": true, "language": "zh", "colorMode": "dark"}' 14; kill $P; sleep 4
 look readings-3d '{"widgetWasOpen": true, "widgetSkin": "race", "language": "en", "colorMode": "dark"}' 14; kill $P; sleep 4
+for k in shelf twin tanks tower chips; do
+  look skin-$k '{"widgetWasOpen": true, "widgetSkin": "'$k'", "language": "zh", "colorMode": "light"}' 11
+  point 640 150; sleep 1; screencapture -x "$S/skin-$k-hover.png"; point 60 700; quit $k; sleep 1
+done
+# the window closed with its red button: a click on the Dock icon brings it back, and Quit still quits
+look closed '{"language": "en", "colorMode": "dark"}' 11
+osascript -e 'tell application "System Events" to tell process "PC-Glance" to click (first button of window 1 whose subrole is "AXCloseButton")' || true
+sleep 3; screencapture -x "$S/closed.png"; open -a "$A"; sleep 3; screencapture -x "$S/reopened.png"; quit closed
 unset MACMON
-look real '{"widgetWasOpen": true, "language": "en", "colorMode": "dark"}' 12; osascript -e 'tell application "PC Glance" to quit' || kill $P; sleep 4; kill -0 $P 2>/dev/null && kill $P
+look real '{"widgetWasOpen": true, "language": "en", "colorMode": "dark"}' 12; quit real; sleep 2
 look last '{"widgetWasOpen": true, "language": "en", "colorMode": "dark"}' 20
 ps -axo pid,ppid,%cpu,rss,command | grep -E "PC.Glance|macmon" | grep -v grep > "$S/ps.txt"; cat "$S/ps.txt"
 kill -0 $P && echo "still running" || { echo "it closed by itself"; tail -40 "$S/app-last.log"; exit 1; }
@@ -33,4 +50,5 @@ cp -R "$HOME/Library/Logs/PC Glance" "$S/logs" 2>/dev/null || true
 tail -40 "$S/app-last.log"
 mkdir -p "$S/crash"; cp "$HOME"/Library/Logs/DiagnosticReports/*.ips /Library/Logs/DiagnosticReports/*.ips "$S/crash/" 2>/dev/null
 echo "crash reports:"; ls "$S/crash"
+[ -e "$S/quit-failed.txt" ] && exit 1
 ls "$S/crash" | grep -iE "macmon|glance" && exit 1 || echo "none of ours"

@@ -181,8 +181,31 @@ export function pulse(w, h, o = {}) {
   let l = .3, lt = .3, tt = 45, tc = 45; G.userData.load = (f, t) => { lt = Math.max(0, Math.min(1, f ?? 0)); tt = t ?? 45; }; G.userData.tick = dt => { l += (lt - l) * Math.min(1, dt * 3); tc += (tt - tc) * Math.min(1, dt * 2); U.uT.value = (U.uT.value + dt) % 900; U.uL.value = l; heat(tc, U.uC.value); U.uR.value = Math.max(0, Math.min(1, (tc - 74) / 24)); return true; };
   G.userData.now = () => [l, tc]; return G;
 }
+/* ---------- 苹果芯片：处理器、显卡、内存在同一块基板上。盖着金属盖的是处理器，掀开盖子、露出一格格核心的是显卡 ---------- */
+const SOC = { '': [3.4, 2.5, 1.98, 2.06, -.58, [[1.12, .54], [1.12, -.54]], .86, .96], Pro: [3.7, 2.5, 1.86, 2.06, 0, [[-1.38, 0], [1.38, 0]], .62, 1.7], Max: [3.9, 2.6, 2.0, 2.16, 0, [[-1.46, .56], [-1.46, -.56], [1.46, .56], [1.46, -.56]], .66, 1.0], Ultra: [4.5, 2.6, 2.6, 2.16, 0, [-1.05, -.35, .35, 1.05].flatMap(y => [[-1.76, y * .86], [1.76, y * .86]]), .62, .52] };
+function soc(o) {
+  const G = new THREE.Group(), v = o.v || '', [W, H, w0, h0, x0, M, mw, mh] = SOC[v] || SOC[''], n = (o.l || [''])[0], full = n + (v && ' ' + v);
+  G.add(mesh(slab(rr(W, H, .1), .11, .015), mat(0x1f4a45, .5, .05, { tx: 'pcb' })));
+  const mem = mat(0x1a1c20, .42, .1, { clearcoat: .5 }), cap = mat(0xb98b4f, .5, .3); for (const [x, y] of M) { G.add(mesh(box(mw, mh, .13, .03, .012), mem, x, y, .11)); G.add(decalAt(mw * .8, .13, (g, w, h) => { g.globalAlpha = .55; say(g, 'MEMORY', w / 2, h / 2, h * .8, 600, '#cfd5dd', 'center'); }, x, y - mh / 2 + .13, .254, { flat: 1, k: 300 })); }
+  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) G.add(mesh(new THREE.BoxGeometry(.09, .05, .04), cap, x0 + (i - 4) * w0 * .105, s * (H / 2 - .1), .13));
+  if (!o.die) {
+    const lid = mat(0xd9dde3, .24, .96); G.add(mesh(slab(rr(w0, h0, .12), .08, .02, 4), lid, x0, 0, .11)); G.add(mesh(slab(rr(w0 - .16, h0 - .16, .1), .1, .04, 5), lid, x0, 0, .19));
+    G.add(decalAt(w0 - .3, h0 - .3, (g, w, h) => { const c = '#33373e'; logo(g, { ...o.b, c }, w * .06, h * .14, h * .15, 0, 'left', w * .8); g.letterSpacing = '0px'; line(g, n, w * .05, h * (v ? .48 : .56), h * .44, 700, c, 'left', w * .9); if (v) line(g, v.toUpperCase(), w * .06, h * .84, h * .17, 600, c, 'left', w * .8); }, x0, 0, .336, { rough: .45, metal: .4 }));
+    if (o.fx) { const p = pulse(w0 - .22, h0 - .22, { n: 11, ink: 1, net: 0, base: .1, hole: [.42, .5, .5, .5] }); p.position.set(x0, 0, .332); G.add(p); G.userData.load = p.userData.load; G.userData.tick = p.userData.tick; }
+    return G;
+  }
+  G.add(mesh(box(w0, h0, .1, .05), mat(0x2a2f38, .35, .7), x0, 0, .11)); G.add(mesh(box(w0 - .14, h0 - .14, .05, .02, .006), mat(0x0d1016, .3, .3, { plain: 1 }), x0, 0, .2));
+  G.add(decalAt(w0 - .3, .42, (g, w, h) => line(g, full + ' GPU', 0, h * .52, h * .74, 700, '#ffffff', 'left', w), x0, h0 / 2 - .35, .262, { flat: 1, k: 360 }));
+  const N = Math.max(4, Math.min(96, o.cores || { Pro: 16, Max: 32, Ultra: 64 }[v] || (n === 'M1' ? 8 : 10))), aw = w0 - .3, ah = h0 - .78, col = [...Array(N)].map((_, i) => i + 1).filter(c => Math.ceil(N / c) * c - N < c).sort((a, b) => { const f = c => Math.abs(Math.log(aw / c / (ah / Math.ceil(N / c)))) + (Math.ceil(N / c) * c - N) * .25; return f(a) - f(b); })[0], row = Math.ceil(N / col), cw = aw / col, ch = ah / row;
+  const T = new THREE.InstancedMesh(new THREE.PlaneGeometry(cw * .84, ch * .84), new THREE.MeshBasicMaterial({ toneMapped: false }), N), m4 = new THREE.Matrix4(), off = new THREE.Color(0x3a2a55), lit = new THREE.Color(0xb27cff), q = new THREE.Color(), s = new Float32Array(N).fill(.2); let f = .3, t = 0;
+  for (let i = 0; i < N; i++) { m4.setPosition(x0 - aw / 2 + cw * (i % col + .5), -.24 + ah / 2 - ch * (Math.floor(i / col) + .5), .262); T.setMatrixAt(i, m4); T.setColorAt(i, off); } G.add(T);
+  /* as many cores light up as the graphics work asks for, each breathing on its own */
+  G.userData.load = x => { f = Math.max(0, Math.min(1, x ?? 0)); }; G.userData.tick = dt => { t += dt; for (let i = 0; i < N; i++) { const a = Math.max(0, Math.min(1, f * N - i)), to = a * (.8 + .2 * Math.sin(t * (2 + f * 5) + i * 1.9)); s[i] += (to - s[i]) * Math.min(1, dt * 5); T.setColorAt(i, q.copy(off).lerp(lit, s[i])); } T.instanceColor.needsUpdate = true; return true; };
+  return G;
+}
 /* ---------- 处理器 ---------- */
 export function cpu(o = {}) {
+  if (o.f === 'soc') return soc(o);
   const G = new THREE.Group(), f = o.f ?? 'lga', ihs = mat(0xd9dde3, .26, .96), k = o.b, L = o.l ?? ['', ''], ink = '#3d4249';
   const gold = (x, y, r = 0) => { const d = decalAt(.2, .2, (g, w, h) => { g.fillStyle = '#e2b454'; g.beginPath(); g.moveTo(0, h); g.lineTo(w, h); g.lineTo(0, 0); g.fill(); }, x, y, .114); d.rotation.z = r; G.add(d); };
   const face = (w0, h0, z, c = ink, dark = 0) => decalAt(w0, h0, (g, w, h) => { if (k) { g.save(); logo(g, { ...k, c: dark ? k.c : ink }, w * .08, h * .21, h * .2, dark, 'left', w * .84); g.restore(); } line(g, L[0], w * .08, h * (L[1] ? .5 : .56), h * .15, 700, c, 'left', w * .86); if (L[1]) line(g, L[1], w * .08, h * .69, h * .15, 600, c, 'left', w * .86); if (o.s) say(g, o.s, w * .08, h * .88, h * .075, 500, dark ? '#8d95a1' : '#6b7078', 'left', 2);

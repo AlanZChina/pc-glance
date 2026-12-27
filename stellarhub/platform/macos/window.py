@@ -32,13 +32,124 @@ def _no_name_lookup():
         socket.getfqdn = getfqdn
 
 
+_API = []        # the running app's api, once its window is there
+_HOVERED = set()  # window numbers of the widget while the pointer is on it
+
+
+def _quit(force=False):
+    """The app's own quit; should its windows not close in time, the process ends anyway: Quit always quits."""
+    import time
+    if not _API[0].quit(force):
+        return            # work is running and the person chose to stay
+    time.sleep(3 if force else 6)
+    from ...app import _leave
+    _leave()
+
+
+def _app_events():
+    """Quit from the Dock, the menu bar or Cmd+Q asks the app delegate. pywebview asks each window whether it may close,
+    and ours answers "hide to the menu bar instead": Quit then did nothing. It runs the app's own quit now. A click on the
+    Dock icon brings a closed window back."""
+    import threading
+    import objc
+    from webview.platforms.cocoa import BrowserView
+
+    def applicationShouldTerminate_(self, app):
+        if not _API:
+            return 1
+        force = False
+        try:   # logging out, restarting or shutting down says why; then nothing is asked and the system waits for us
+            from AppKit import NSAppleEventManager
+            ev = NSAppleEventManager.sharedAppleEventManager().currentAppleEvent()
+            force = ev is not None and ev.attributeDescriptorForKeyword_(0x7768793F) is not None   # 'why?'
+        except Exception:  # noqa: BLE001
+            pass
+        threading.Thread(target=_quit, args=(force,), daemon=True, name="quit").start()
+        return 2 if force else 0
+
+    def applicationShouldHandleReopen_hasVisibleWindows_(self, app, visible):
+        if _API:
+            threading.Thread(target=_API[0].show_main, daemon=True, name="reopen").start()
+        return True
+    objc.classAddMethods(BrowserView.AppDelegate, [
+        objc.selector(applicationShouldTerminate_, selector=b"applicationShouldTerminate:", signature=b"Q@:@"),
+        objc.selector(applicationShouldHandleReopen_hasVisibleWindows_, selector=b"applicationShouldHandleReopen:hasVisibleWindows:", signature=b"Z@:@Z"),
+    ])
+
+    def isKeyWindow(self):
+        return self.windowNumber() in _HOVERED or objc.super(BrowserView.WindowHost, self).isKeyWindow()
+
+    def acceptsFirstMouse_(self, event):
+        return True
+    objc.classAddMethods(BrowserView.WindowHost, [objc.selector(isKeyWindow, selector=b"isKeyWindow", signature=b"Z@:")])
+    objc.classAddMethods(BrowserView.WebKitHost, [objc.selector(acceptsFirstMouse_, selector=b"acceptsFirstMouse:", signature=b"Z@:@")])
+
+
+def _hover_class():
+    import objc
+    from Foundation import NSObject
+    try:
+        return objc.lookUpClass("PCGlanceHover")
+    except objc.nosuchclass_error:
+        pass
+
+    class PCGlanceHover(NSObject):
+        def mouseEntered_(self, event):
+            self.on(True, event)
+
+        def mouseMoved_(self, event):
+            self.view.mouseMoved_(event)
+
+        def mouseExited_(self, event):
+            self.view.mouseExited_(event)
+            self.on(False, event)
+
+        @objc.python_method
+        def on(self, over, event):
+            from AppKit import NSNotificationCenter
+            win = self.view.window()
+            if win is None:
+                return
+            (_HOVERED.add if over else _HOVERED.discard)(win.windowNumber())
+            NSNotificationCenter.defaultCenter().postNotificationName_object_("NSWindowDidBecomeKeyNotification" if over else "NSWindowDidResignKeyNotification", win)
+            if over:
+                self.view.mouseMoved_(event)
+    return PCGlanceHover
+
+
+def widget_hover(window):
+    """The widget never takes the keyboard, and WebKit only tells the page about the pointer in the window that has it:
+    nothing on the widget answered to the mouse. While the pointer is on it, the page is told it is the active one."""
+    from PyObjCTools import AppHelper
+
+    def add():
+        try:
+            from AppKit import NSTrackingArea
+            from webview.platforms.cocoa import BrowserView
+            view = BrowserView.instances[window.uid].webview
+            owner = _hover_class().alloc().init()
+            owner.view = view
+            # entered and left, moved, whatever window is active, the whole visible part
+            area = NSTrackingArea.alloc().initWithRect_options_owner_userInfo_(view.bounds(), 0x01 | 0x02 | 0x80 | 0x200, owner, None)
+            view.addTrackingArea_(area)
+            window._pcg_hover = (owner, area)
+        except Exception as e:  # noqa: BLE001
+            print("widget hover:", e, flush=True)
+    AppHelper.callAfter(add)
+
+
 def start_kwargs():
     from ... import config
     _no_name_lookup()
+    try:
+        _app_events()
+    except Exception as e:  # noqa: BLE001
+        print("app events:", e, flush=True)
     return {"gui": GUI, "private_mode": False, "storage_path": config.WEB_DIR}
 
 
 def after_shown(window, api):
+    _API[:] = [api]
     return None
 
 

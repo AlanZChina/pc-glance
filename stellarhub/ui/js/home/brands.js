@@ -9,6 +9,7 @@ export const B = {
   intel: b('intel', '英特尔', '#0068b5', { d: '#5bb4f5', a: 0x0068b5 }),
   amd: b('AMD', 'AMD', '#16181c', { w: 800, a: 0xed1c24 }),
   nvidia: b('NVIDIA', '英伟达', '#5c9100', { d: '#86d100', w: 800, a: 0x76b900 }),
+  apple: b('Apple', '苹果', '#16181c', { w: 600, a: 0xa9b0ba }),
   qualcomm: b('Snapdragon', '高通骁龙', '#d5001c', { d: '#ff5a5f', a: 0xd5001c }),
   /* 显卡、主板、整机 */
   asus: b('ASUS', '华硕', '#00539b', { w: 800, i: 1, s: .06, a: 0x2f86d8 }),
@@ -105,7 +106,12 @@ const DISK = [[/xpg|gammix|spectrix/i, 'xpg'], [/a-?data|^su\d{3}|legend \d/i, '
 const BOARD = [[/asus/i, 'asus'], [/micro-star|^msi/i, 'msi'], [/gigabyte/i, 'gigabyte'], [/asrock/i, 'asrock'], [/colorful/i, 'colorful'], [/biostar/i, 'biostar'], [/maxsun/i, 'maxsun'], [/galax/i, 'galax'], [/evga/i, 'evga'], [/nzxt/i, ''], [/dell|alienware/i, 'dell'], [/^hp|hewlett/i, 'hp'], [/lenovo/i, 'lenovo'], [/acer/i, 'acer'], [/intel/i, 'intel']];
 const get = id => (id && B[id] ? { id, ...B[id] } : null);
 
+/* Apple silicon: processor, graphics and memory are one package. n: M2, v: '', Pro, Max or Ultra */
+export function appleOf(name) { const m = String(name || '').match(/^\s*Apple ([MA]\d+)(?: (Pro|Max|Ultra))?\b/i); return m ? { n: m[1].toUpperCase(), v: m[2] ? m[2][0].toUpperCase() + m[2].slice(1).toLowerCase() : '' } : null; }
+/* its memory, for the picture: how many packages sit beside the chip */
+export function unified(name, gb) { const a = appleOf(name), n = a ? { Max: 4, Ultra: 8 }[a.v] || 2 : 0, e = n && gb ? Math.round(gb) / n : 0; return { type: '', n, each: e >= 1 && Number.isInteger(e) ? e : 0, bus: 0 }; }
 export function cpuOf(name) {
+  const A = appleOf(name); if (A) return { b: get('apple'), l: [A.n, A.v], z: `苹果 ${A.n}${A.v && ' ' + A.v}`, s: '', f: 'soc', v: A.v };
   const n = name.replace(/\((R|TM)\)/gi, '').replace(/\s+/g, ' ').replace(/ (CPU )?@.*| \d+-Core Processor.*| (?:with|w\/) Radeon.*| Processor$/i, '').trim(); let m;
   if ((m = n.match(/Core Ultra (\d) (?:Processor )?(\d{3}\w*)( Plus)?/i))) return { b: get('intel'), l: ['CORE™ ULTRA ' + m[1], (m[2] + (m[3] || '')).toUpperCase()], z: `酷睿 Ultra ${m[1]} ${m[2]}${m[3] || ''}`, s: /^2\d\d(K|F|KF|S|T)?$/i.test(m[2]) ? 'LGA1851' : '', f: /^2\d\d(K|F|KF|S|T)?$/i.test(m[2]) ? 'lga' : 'bga' };
   if ((m = n.match(/Core (i\d)-(\d{4,5})(\w*)/i))) { const g = m[2].length > 4 ? +m[2].slice(0, 2) : +m[2][0], d = /^(K|F|KF|KS|S|T)?$/i.test(m[3]); return { b: get('intel'), l: ['CORE™ ' + m[1], m[2] + m[3]], z: `酷睿 ${m[1]}-${m[2]}${m[3]}`, s: !d ? '' : g >= 12 ? 'LGA1700' : g >= 10 ? 'LGA1200' : g >= 6 ? 'LGA1151' : '', f: d ? 'lga' : 'bga' }; }
@@ -114,9 +120,10 @@ export function cpuOf(name) {
   const v = /intel/i.test(n) ? 'intel' : /amd/i.test(n) ? 'amd' : ''; return { b: get(v), l: [n.replace(/intel|amd/gi, '').trim(), ''], z: n, s: '', f: 'lga' };
 }
 export function gpuOf(name, pnp = '') {
+  const A = appleOf(name); if (A) { const s = A.n + (A.v && ' ' + A.v); return { chip: get('apple'), b: null, tag: '苹果', series: '', model: s + ' GPU', z: s + ' 图形处理器', laptop: false, soc: A }; }
   const v = (pnp.match(/VEN_(\w{4})/i) || [])[1]?.toLowerCase(), s = (pnp.match(/SUBSYS_\w{4}(\w{4})/i) || [])[1]?.toLowerCase(), n = name.replace(/\((R|TM)\)/gi, '').replace(/ Laptop GPU| Graphics$/i, '').trim();
-  const chip = v === '10de' || /nvidia|geforce/i.test(n) ? 'nvidia' : v === '1002' || /radeon|amd/i.test(n) ? 'amd' : 'intel'; let mk = SUB[s] || ''; if (s === '174b' && chip === 'amd') mk = 'sapphire';
-  const model = n.replace(/nvidia|geforce|amd|radeon|intel/gi, '').trim(); return { chip: get(chip), b: get(mk), tag: { nvidia: 'N 卡', amd: 'A 卡', intel: 'I 卡' }[chip], series: { nvidia: /rtx/i.test(n) ? 'GEFORCE RTX' : 'GEFORCE', amd: 'RADEON', intel: /arc/i.test(n) ? 'INTEL ARC' : '' }[chip], model, z: `${get(mk)?.z || ''} ${model}`.trim(), laptop: /laptop|mobile|\dM\b/i.test(name) };
+  const chip = v === '10de' || /nvidia|geforce/i.test(n) ? 'nvidia' : v === '1002' || /radeon|amd/i.test(n) ? 'amd' : /apple/i.test(n) ? 'apple' : v === '8086' || /intel|\barc\b|iris|uhd|hd graphics|^HD \d/i.test(name) ? 'intel' : ''; let mk = SUB[s] || ''; if (s === '174b' && chip === 'amd') mk = 'sapphire';
+  const model = n.replace(/nvidia|geforce|amd|radeon|intel/gi, '').trim(); return { chip: get(chip), b: get(mk), tag: { nvidia: 'N 卡', amd: 'A 卡', intel: 'I 卡', apple: '苹果' }[chip], series: { nvidia: /rtx/i.test(n) ? 'GEFORCE RTX' : 'GEFORCE', amd: 'RADEON', intel: /arc/i.test(n) ? 'INTEL ARC' : '' }[chip] || '', model, z: `${get(mk)?.z || ''} ${model}`.trim(), laptop: /laptop|mobile|\dM\b/i.test(name) };
 }
 export function ramOf(maker, part) { maker = String(maker || ''); part = String(part || '').trim(); for (const [r, id, p] of RAM) if (r.test(p ? part : maker)) return get(id); return null; }
 export function diskOf(model = '') { for (const [r, id] of DISK) if (r.test(model)) return get(id); return null; }

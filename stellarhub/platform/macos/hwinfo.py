@@ -122,6 +122,7 @@ def parse_displays(data):
                 hz = round(float(r.group(1)))
         name = g.get("sppci_model") or g.get("_name") or ""
         gpus.append({"name": name, "pnp": f"PCI\\VEN_{ven.upper()}&DEV_{dev.upper()}" if ven and dev else None,
+                     "cores": int(g["sppci_cores"]) if str(g.get("sppci_cores") or "").isdigit() else None,
                      "driver": None, "driverDate": None, "ram": vram, "w": w, "h": h, "hz": hz})
     return gpus, mons, [], conn
 

@@ -13,12 +13,12 @@ async function parts() {
   return hw || Promise.race([got, new Promise(r => setTimeout(() => r({}), 6000))]);
 }
 function spec(K, h) {
-  const v = SH.tele.v, G = h.gpu ? K.gpuOf(h.gpu, h.gpuPnp || '') : null, gb = Math.round(v.vramTotal || 0), M = G ? K.memOf(G.model, gb, v.gpuBus || 0, G.laptop) : {}, C = K.cpuOf(h.cpu || ''), R = (h.ram && h.ram.length ? h.ram : [{ gb: 0, type: '', speed: 0, form: 'dimm' }]).slice(0, 2), t = SH.tele;
+  const v = SH.tele.v, G = h.gpu ? K.gpuOf(h.gpu, h.gpuPnp || '') : null, one = G && G.soc, gb = Math.round(v.vramTotal || 0), M = one ? K.unified(h.gpu, v.ramTotal) : G ? K.memOf(G.model, gb, v.gpuBus || 0, G.laptop) : {}, C = K.cpuOf(h.cpu || ''), R = (h.ram && h.ram.length ? h.ram : [{ gb: 0, type: '', speed: 0, form: 'dimm' }]).slice(0, 2), t = SH.tele;
   const gf = i => { const l = (t.v.fanGpuRpms || []).filter(x => x > 0); return l.length ? l[i % l.length] : t.v.fanGpuRpm || (t.v.gpu > 20 ? 900 + t.v.gpu * 9 : 0); }, cf = () => { const f = ((t.v.board || {}).fans || []).find(([n, r]) => /cpu/i.test(n) && r > 0); return f ? f[1] : t.v.fanCpu || 700 + (t.v.cpu || 0) * 12; };
   return {
-    names: [L('处理器', 'CPU'), L('显卡', 'GPU'), L('内存', 'RAM'), L('显存', 'VRAM')], watt: L(' 瓦', ' W'), cpu: { b: C.b, l: C.l, s: C.s, f: C.f }, gpu: { b: G && G.b, series: G ? G.series : '', fans: Math.min(3, (v.fanGpuRpms || []).length || 2), led: G && G.chip && G.chip.a },
-    ram: R.map(r => { const b = K.ramOf(r.maker, r.part); return { b, form: r.form === 'dimm' ? 'dimm' : 'so', sink: r.form === 'dimm' && !!b && (r.speed || 0) > (/DDR5/i.test(r.type) ? 5600 : 3200), cap: r.gb ? r.gb + 'GB' : '', spd: [r.type, r.speed].filter(Boolean).join('-') }; }),
-    vram: { n: Math.min(12, M.n || 6), each: M.each ? M.each + ' GB' : '', die: G ? G.model.replace(/ (Laptop|GPU).*/i, '') : 'GPU', fill: .4 }, rpm: gf, rpm2: i => i ? gf(0) : cf(),
+    names: [L('处理器', 'CPU'), L('显卡', 'GPU'), L('内存', 'RAM'), L('显存', 'VRAM')], watt: L(' 瓦', ' W'), cpu: { b: C.b, l: C.l, s: C.s, f: C.f, v: C.v }, mac: !!one, gpu: one ? { b: G.chip, l: [one.n], v: one.v, f: 'soc', die: 1, cores: h.gpuCores || 0 } : { b: G && G.b, series: G ? G.series : '', fans: Math.min(3, (v.fanGpuRpms || []).length || 2), led: G && G.chip && G.chip.a },
+    ram: R.map(r => { const b = K.ramOf(r.maker, r.part); if (r.form === 'chip') return { b, form: 'chip', l: [r.type || 'RAM', r.gb ? r.gb + ' GB' : ''] }; return { b, form: r.form === 'dimm' ? 'dimm' : 'so', sink: r.form === 'dimm' && !!b && (r.speed || 0) > (/DDR5/i.test(r.type) ? 5600 : 3200), cap: r.gb ? r.gb + 'GB' : '', spd: [r.type, r.speed].filter(Boolean).join('-') }; }),
+    vram: { n: Math.min(12, M.n || 6), each: M.each ? M.each + ' GB' : '', die: one ? one.n + (one.v && ' ' + one.v) : G ? G.model.replace(/ (Laptop|GPU).*/i, '') : 'GPU', fill: .4 }, rpm: gf, rpm2: i => i ? gf(0) : cf(),
   };
 }
 const say = d => { const m = d.more, q = k => m[k] && m[k][0] !== '—' ? m[k][0] : ''; return [[q('down') && '↓ ' + q('down'), q('up') && '↑ ' + q('up'), q('ping') && L('延迟 ', 'Ping ') + q('ping')].filter(Boolean).join('　'), d.perDay === null ? '' : d.perDay.toFixed(1) + L(' 度/天', ' kWh/day')]; };

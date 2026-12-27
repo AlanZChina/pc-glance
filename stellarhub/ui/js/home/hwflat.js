@@ -12,6 +12,10 @@ const fan = (x, y, r, n) => `<g transform="translate(${x} ${y})"><circle r="${r}
 const hub = (r, o) => `<circle r="${r}" class="hub"/>` + txt(o.rpm ?? '', 0, r * .24, r * .68, r * 1.75, 't hu say', 'middle');
 const P = {
   cpu(o) {
+    if (o.f === 'soc') { /* Apple: chip and memory on one board; die: the lid is off, the graphics cores show */
+      const L = o.l || [''], n = { Max: 4, Ultra: 8 }[o.v] || 2, two = n > 2 || o.v === 'Pro', x = two ? 42 : 20, m = two ? n / 2 : n, mh = 84 / m - 4, side = X => rep(m, i => box(X, 25 + i * (mh + 4), 22, mh, 2, 'cp'));
+      return [150, 130, box(8, 12, 134, 106, 7, 'pc') + (two ? side(15) : '') + side(two ? 113 : 106) + box(x, 23, two ? 66 : 80, 84, 6, o.die ? 'hub' : 'lid') + (o.die ? txt(L[0] + ' GPU', x + 8, 40, 11, 56, 't in b') + rep(12, i => box(x + 8 + i % 4 * (two ? 13 : 16.5), 50 + (i >> 2) * 17, two ? 10 : 13, 13, 2, 'cp')) : brand(o.b, x + 8, 42, 11, 54) + txt(L[0], x + 8, 74, 27, 54, 't b') + txt(o.v || '', x + 8, 94, 11, 54))];
+    }
     const L = o.l || ['', ''], pins = (x, y, dx, dy, w, h) => rep(9, i => box(x + dx * i, y + dy * i, w, h, 1, 'gd'));
     return [150, 130, box(12, 8, 126, 114, 6, 'pc') + pins(22, 3, 12.4, 0, 7, 5) + pins(22, 122, 12.4, 0, 7, 5) + pins(7, 16, 0, 11, 5, 6) + pins(138, 16, 0, 11, 5, 6) + box(26, 20, 98, 90, 7, 'lid') + `<g class="dots">${rep(40, i => { const s = i % 10, e = i / 10 | 0; return `<circle cx="${[33 + s * 9.4, 33 + s * 9.4, 32, 118][e]}" cy="${[26, 104, 30 + s * 7.8, 30 + s * 7.8][e]}" r="1.5"/>`; })}</g>` + brand(o.b, 40, 48, 15, 70) + txt(L[0], 40, 68, 10.5, 72, 't b') + txt(L[1], 40, 82, 10.5, 72) + txt(o.s, 40, 95, 6.5, 60, 't m')];
   },

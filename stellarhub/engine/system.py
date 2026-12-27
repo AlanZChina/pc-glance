@@ -676,7 +676,7 @@ def _parts(cpu, gpu, rams, slots, board, board_maker, disks):
     (ui/js/home/brands.js); nothing is guessed here. No serial number is among them."""
     kinds = {34: "DDR5", 26: "DDR4", 24: "DDR3", 35: "LPDDR5", 30: "LPDDR4"}
     word = lambda x: str(x or "").strip()  # noqa: E731
-    return {"cpu": word(cpu.get("name")), "cores": cpu.get("cores"), "gpu": word(gpu.get("name")), "gpuPnp": word(gpu.get("pnp")).split("&REV")[0],
+    return {"cpu": word(cpu.get("name")), "cores": cpu.get("cores"), "gpu": word(gpu.get("name")), "gpuCores": gpu.get("cores"), "gpuPnp": word(gpu.get("pnp")).split("&REV")[0],
             "board": word(board), "boardMaker": word(board_maker), "slots": slots,
             "ram": [{"maker": word(m.get("maker")), "part": word(m.get("part")), "gb": round(int(m.get("cap") or 0) / GB, 1),
                      "speed": int(m.get("now") or m.get("speed") or 0), "slot": word(m.get("slot")), "type": kinds.get(m.get("type"), ""),

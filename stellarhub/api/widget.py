@@ -206,6 +206,9 @@ class WidgetApi:
     def _widget_no_frame(w):
         """The widget draws its own shape: no rounded corners or border from Windows, and a see-through ground."""
         if platform.POSIX:   # pywebview's own transparent window is enough there
+            hover = getattr(platform.get("window"), "widget_hover", None)   # macOS: the page hears about the pointer
+            if hover:
+                hover(w)
             return
         try:
             hwnd = w.native.Handle.ToInt32()
