@@ -137,9 +137,9 @@ class Paths(unittest.TestCase):
 
     def test_macos_library(self):
         lib = os.path.join(os.path.expanduser("~"), "Library")
-        self.assertEqual(mac_paths.data_dir(), os.path.join(lib, "Application Support", "StellarHub"))
-        self.assertEqual(mac_paths.local_dir(), os.path.join(lib, "Caches", "StellarHub"))
-        self.assertEqual(mac_paths.log_dir(), os.path.join(lib, "Logs", "StellarHub"))
+        self.assertEqual(mac_paths.data_dir(), os.path.join(lib, "Application Support", "PC Glance"))
+        self.assertEqual(mac_paths.local_dir(), os.path.join(lib, "Caches", "PC Glance"))
+        self.assertEqual(mac_paths.log_dir(), os.path.join(lib, "Logs", "PC Glance"))
 
 
 class Autostart(unittest.TestCase):

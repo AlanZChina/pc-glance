@@ -172,7 +172,7 @@ const d = { cpu: {}, gpu: {}, ram: {}, vram: {}, perDay: null, today: 0, more: {
 function read() {
   const v = SH.tele.v;
   if (v.cpuPower > cpuPeak && v.cpuPower < 600) { cpuPeak = v.cpuPower; if (!SH.tele.simulated) store.set('skin.cpuPeak', Math.round(cpuPeak)); }
-  Object.assign(d.cpu, { temp: v.cpuTemp, watt: v.cpuPower, load: v.cpu, max: Math.max(65, cpuPeak * 1.08) }); Object.assign(d.gpu, { temp: v.gpuTemp, watt: v.gpuPower, load: v.gpu, max: v.gpuPowerLimit || 250 });
+  Object.assign(d.cpu, { temp: v.cpuTemp, watt: v.cpuPower, load: v.cpu, max: Math.max(ok(v.gpuShared) ? 30 : 65, cpuPeak * 1.08) }); Object.assign(d.gpu, { temp: v.gpuTemp, watt: v.gpuPower, load: v.gpu, max: v.gpuPowerLimit || (ok(v.gpuShared) ? 40 : 250) });
   for (const x of [d.cpu, d.gpu]) { x.q = Math.max(0, Math.min(1, ok(x.watt) ? x.watt / x.max : (x.load || 0) / 100)); x.ld = x.ld === undefined ? x.load || 0 : x.ld + ((x.load || 0) - x.ld) * .35; x.hot = Math.max(ok(x.temp) ? x.temp : 40, busy(x.ld)); x.p = ok(x.load) ? Math.max(0, Math.min(1, x.load / 100)) : x.q; }
   const G = [1, 2, 3, 4, 6, 8, 10, 11, 12, 16, 20, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512], full = t => G.find(x => x >= t - .3) || Math.round(t);
   for (const [o, u, t] of [[d.ram, v.ram, v.ramTotal], [d.vram, ok(v.vram) || !ok(v.gpuShared) ? v.vram : v.gpuShared, ok(v.vram) || !ok(v.gpuShared) ? v.vramTotal : v.ramTotal]]) Object.assign(o, { u, t, k: ok(u) && t ? Math.min(1, u / t) : null, full: t ? full(t) : null, lv: !t ? 'ok' : u / t > .9 ? 'red' : u / t > .78 ? 'hot' : 'ok' });

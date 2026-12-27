@@ -199,7 +199,7 @@ class Caps(unittest.TestCase):
     def test_cpu_temperature_capability(self):
         from stellarhub.platform import caps
         self.assertEqual([caps.table(o)["features"]["sensors.cpuTemp"] for o in ("windows", "linux", "macos")],
-                         [True, True, False])
+                         [True, True, True])   # macOS: macmon (PC Glance)
 
 
 class Nvidia(unittest.TestCase):

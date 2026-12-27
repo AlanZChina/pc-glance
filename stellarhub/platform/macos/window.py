@@ -19,8 +19,22 @@ def create_kwargs(base):
     return kw
 
 
+def _no_name_lookup():
+    """Python's web server asks the network for this Mac's full name when it starts (HTTPServer.server_bind ->
+    socket.getfqdn). macOS then asks to allow "devices on local networks", twice, and the window waits about 40 s for the
+    answer. The interface's server is on 127.0.0.1 only: its name is known."""
+    import socket
+    real = socket.getfqdn
+    if not getattr(real, "_pcg", False):
+        def getfqdn(name=""):
+            return "localhost" if str(name) in ("", "127.0.0.1", "localhost", "::1") else real(name)
+        getfqdn._pcg = True
+        socket.getfqdn = getfqdn
+
+
 def start_kwargs():
     from ... import config
+    _no_name_lookup()
     return {"gui": GUI, "private_mode": False, "storage_path": config.WEB_DIR}
 
 

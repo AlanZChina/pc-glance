@@ -19,13 +19,6 @@ jobs:
         env:
           STELLARHUB_SKIP_TESTS: "1"
         run: bash packaging/build_macos.sh
-      - name: Tests
-        if: always()
-        continue-on-error: true
-        run: |
-          build/venv-macos/bin/python -m unittest discover -s tests -t . < /dev/null > build/logs/tests.log 2>&1 || true
-          grep -E "^(FAIL|ERROR):" build/logs/tests.log || true
-          tail -4 build/logs/tests.log
       - name: Open it from the disk image
         if: always()
         run: bash packaging/macos/smoke.sh
@@ -37,3 +30,17 @@ jobs:
             dist/*
             build/smoke/*
             build/logs/*.log
+  tests:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Tests
+        run: |
+          pip -q install pywebview==6.2.1 psutil==7.2.2 pillow==12.3.0
+          python -m unittest discover -s tests -t . < /dev/null > tests.log 2>&1 || true
+          grep -E "^(FAIL|ERROR):" tests.log | sed -E 's/.*\((.*)\)/\1/' | sort -u
+          tail -4 tests.log

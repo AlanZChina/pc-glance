@@ -8,13 +8,22 @@ A="/Applications/PC Glance.app"
 codesign --verify --deep --strict "$A" && echo "signature ok"
 find "$A" -name macmon -type f | head -1 | while read -r m; do "$m" pipe -s 2 > "$S/macmon.json" 2>&1; done
 D="$HOME/Library/Application Support/PC Glance"; mkdir -p "$D"
-echo '{"widgetWasOpen": true, "widgetOnStart": true, "language": "en", "colorMode": "dark"}' > "$D/settings.json"
-"$A/Contents/MacOS/PC-Glance" > "$S/app.log" 2>&1 &
-P=$!
-for n in 1 2 3; do sleep 20; screencapture -x "$S/screen$n.png" || true; done
+chmod +x packaging/macos/fake_macmon.sh
+look() {   # name, settings, seconds: opens the app with them and takes a picture
+  echo "$2" > "$D/settings.json"
+  "$A/Contents/MacOS/PC-Glance" > "$S/app-$1.log" 2>&1 & P=$!
+  sleep "$3"; screencapture -x "$S/$1.png" || true
+}
+look first '{"language": "en", "colorMode": "dark"}' 15; kill $P; sleep 4
+export MACMON="$PWD/packaging/macos/fake_macmon.sh"
+look readings-home '{"language": "zh", "colorMode": "light"}' 14; kill $P; sleep 4
+look readings-widget '{"widgetWasOpen": true, "language": "zh", "colorMode": "dark"}' 14; kill $P; sleep 4
+look readings-3d '{"widgetWasOpen": true, "widgetSkin": "race", "language": "en", "colorMode": "dark"}' 14; kill $P; sleep 4
+unset MACMON
+look last '{"widgetWasOpen": true, "language": "en", "colorMode": "dark"}' 20
 ps -axo pid,ppid,%cpu,rss,command | grep -E "PC.Glance|macmon" | grep -v grep > "$S/ps.txt"; cat "$S/ps.txt"
-kill -0 $P && echo "still running after 60 s" || { echo "it closed by itself"; tail -40 "$S/app.log"; exit 1; }
+kill -0 $P && echo "still running" || { echo "it closed by itself"; tail -40 "$S/app-last.log"; exit 1; }
 kill $P; sleep 5
 pgrep -l macmon && echo "macmon was left behind" || echo "macmon stopped with the app"
 cp -R "$HOME/Library/Logs/PC Glance" "$S/logs" 2>/dev/null || true
-tail -40 "$S/app.log"
+tail -40 "$S/app-last.log"

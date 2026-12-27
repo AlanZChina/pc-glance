@@ -20,8 +20,8 @@ _asked = _failed = 0.0
 
 
 def path():
-    """The program inside the app, or MACMON for a run from source; None when there is none."""
-    for p in (os.path.join(getattr(sys, "_MEIPASS", ""), "macmon") if getattr(sys, "frozen", False) else "", os.environ.get("MACMON", "")):
+    """MACMON (a run from source, the test on GitHub's Mac), or the program inside the app; None when there is none."""
+    for p in (os.environ.get("MACMON", ""), os.path.join(getattr(sys, "_MEIPASS", ""), "macmon") if getattr(sys, "frozen", False) else ""):
         if p and os.path.isfile(p):
             return p
     return None

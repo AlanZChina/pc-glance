@@ -375,10 +375,10 @@ class MacModule(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
     def app(self, folder):
-        exe = os.path.join(folder, "StellarHub.app", "Contents", "MacOS", "StellarHub")
+        exe = os.path.join(folder, "PC Glance.app", "Contents", "MacOS", "PC-Glance")
         os.makedirs(os.path.dirname(exe))
         open(exe, "wb").close()
-        return os.path.join(folder, "StellarHub.app"), exe
+        return os.path.join(folder, "PC Glance.app"), exe
 
     def test_bundle_and_reopen_only_from_the_update_folder_beside_it(self):
         old, old_exe = self.app(self.tmp)
@@ -402,7 +402,7 @@ class MacModule(unittest.TestCase):
             self.assertEqual(mac.apply(old, {}), old_exe)
         with open(old_exe, "rb") as fh:
             self.assertEqual(fh.read(), b"new")
-        self.assertEqual(sorted(os.listdir(self.tmp)), ["StellarHub.app"])  # no .old, no update folder left
+        self.assertEqual(sorted(os.listdir(self.tmp)), ["PC Glance.app"])  # no .old, no update folder left
 
     def test_a_copy_outside_the_update_folder_or_unsigned_does_not_replace_anything(self):
         old, _ = self.app(self.tmp)
