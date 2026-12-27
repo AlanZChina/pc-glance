@@ -26,7 +26,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 WHAT="${1:-all}"
 
-PINS=(pyinstaller==6.22.3 pyinstaller-hooks-contrib==2026.9 pywebview==6.2.1 psutil==7.2.2 pillow==12.3.0
+PINS=(pyinstaller==6.22.3 pyinstaller-hooks-contrib==2026.9 pywebview==6.2.1 psutil==7.2.2 pillow==12.3.0 dmgbuild==1.6.7
       pyobjc-core==13.1 pyobjc-framework-Cocoa==13.1 pyobjc-framework-WebKit==13.1 pyobjc-framework-Quartz==13.1)
 
 warn() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::warning::$*"; else echo "WARNING: $*" >&2; fi; }
@@ -139,11 +139,11 @@ DMG="dist/PC-Glance-$VERSION-macos-arm64.dmg"
 STAGE="$TMPD/dmg"
 mkdir -p "$STAGE"
 ditto "$APP" "$STAGE/PC Glance.app"
-ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
 for i in 1 2 3; do  # hdiutil sometimes finds the image "busy" on CI machines
-    if hdiutil create -volname "PC Glance $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" > /dev/null; then break; fi
-    [ "$i" = 3 ] && { echo "hdiutil failed"; exit 1; }
+    if "$VPY" -m dmgbuild -s packaging/macos/dmg/settings.py -D app="$STAGE/PC Glance.app" -D here="$ROOT/packaging/macos/dmg" \
+        "PC Glance" "$DMG" > build/logs/dmg.log 2>&1; then break; fi
+    [ "$i" = 3 ] && { tail -20 build/logs/dmg.log; echo "dmgbuild failed"; exit 1; }
     sleep 5
 done
 if [ -n "$IDENTITY" ]; then

@@ -2,6 +2,9 @@
 # Installs the .dmg the way a person does, opens the app with the widget on, and keeps pictures, logs and what macmon says.
 set -uo pipefail
 S="$PWD/build/smoke"; mkdir -p "$S"
+# what a person sees after a double click on the .dmg
+open dist/*.dmg; sleep 9; screencapture -x "$S/dmg.png" || true
+osascript -e 'tell application "Finder" to close every window' > /dev/null 2>&1; hdiutil detach "/Volumes/PC Glance" > /dev/null 2>&1; sleep 2
 M="$(hdiutil attach -nobrowse -readonly dist/*.dmg | grep -o '/Volumes/.*' | tail -1)"
 ditto "$M/PC Glance.app" "/Applications/PC Glance.app"; hdiutil detach "$M" > /dev/null
 A="/Applications/PC Glance.app"
