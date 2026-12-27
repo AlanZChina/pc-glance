@@ -216,6 +216,8 @@ class MainWindowApi:
             return platform.get("shell").confirm("PC Glance", msg)
         return bool(win.create_confirmation_dialog("PC Glance", msg))
 
+    _stuck_log = None
+
     @staticmethod
     def _end_within(seconds):
         """macOS, Linux: a page that is closing never answers what it was asked, and the thread that quits then waited
@@ -225,6 +227,14 @@ class MainWindowApi:
             t = threading.Timer(seconds, _leave)
             t.daemon = True
             t.start()
+            try:   # and should Python itself be stuck: this clock runs outside it, writes down where, and ends the process
+                import faulthandler
+                import os
+                if MainWindowApi._stuck_log is None:
+                    MainWindowApi._stuck_log = open(os.path.join(config.DATA_DIR, "quit-stuck.txt"), "w")
+                faulthandler.dump_traceback_later(seconds + 2.5, exit=True, file=MainWindowApi._stuck_log)
+            except Exception as e:  # noqa: BLE001
+                print("[quit] clock:", e)
 
     def quit(self, force=False):
         """force: the update, the installer or the administrator relaunch asked for it: never ask."""

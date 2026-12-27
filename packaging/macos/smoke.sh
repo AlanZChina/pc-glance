@@ -18,14 +18,14 @@ look() {   # name, settings, seconds: opens the app with them and takes a pictur
   sleep "$3"; screencapture -x "$S/$1.png" || true
 }
 gone() {   # Quit has to end it by itself
-  for i in $(seq 1 14); do kill -0 $P 2>/dev/null || { echo "quit ok ($1, ${i}s)"; return; }; sleep 1; done
-  echo "QUIT DID NOT WORK: $1"; echo "$1" >> "$S/quit-failed.txt"; kill -9 $P
+  for i in $(seq 1 14); do kill -0 $P 2>/dev/null || { echo "quit ok ($1, ${i}s)"; return; }; [ $i = 4 ] && sudo sample $P 1 -file "$S/stuck-$1.txt" > /dev/null 2>&1; sleep 1; done
+  ps -o pid,stat,command -p $P; echo "QUIT DID NOT WORK: $1"; echo "$1" >> "$S/quit-failed.txt"; kill -9 $P
 }
 point() { "$PY" -c "import Quartz,time
 for i in range(12):
     Quartz.CGEventPost(0, Quartz.CGEventCreateMouseEvent(None, 5, ($1+i, $2), 0)); time.sleep(.05)" || true; }
 PY="$PWD/build/venv-macos/bin/python"; "$PY" -m pip install --disable-pip-version-check -q pyobjc-framework-Quartz
-quit() { osascript -e 'tell application "PC Glance" to quit' 2>&1 | head -2; gone "$1"; }
+quit() { osascript -e 'tell application "PC Glance" to quit' 2>&1 | head -2; gone "$1"; cp "$D/quit-stuck.txt" "$S/python-$1.txt" 2>/dev/null; }
 look first '{"language": "en", "colorMode": "dark"}' 15; kill $P; sleep 4
 export MACMON="$PWD/packaging/macos/fake_macmon.sh"
 look readings-home '{"language": "zh", "colorMode": "light"}' 14; kill $P; sleep 4
