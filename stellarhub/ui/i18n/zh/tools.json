@@ -173,5 +173,8 @@
   "Close {name}": "关闭 {name}",
   "{name} is closed.": "{name} 已关闭。",
   "Plenty left": "充足",
-  "Fun": "好玩的"
+  "Fun": "好玩的",
+  "Free from EZTECH": "EZTECH 免费软件",
+  "Download now": "下载",
+  "Your browser is downloading it. Open the file when it is done.": "浏览器正在下载，下载好后打开它安装。"
 }

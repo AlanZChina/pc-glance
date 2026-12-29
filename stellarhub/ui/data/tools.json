@@ -2,6 +2,28 @@
  "updated": "2026-12-29",
  "items": [
   {
+   "id": "EZTECH.EZSOUND",
+   "name": "EZSOUND",
+   "cat": "own",
+   "page": "https://www.eztechid.com/support/ez-sound",
+   "file": "https://www.eztechid.com/files/EZSound.msi",
+   "img": "img/tools/ezsound.png",
+   "zh": "管理蓝牙耳机：看编码、码率和采样率。",
+   "en": "Manage Bluetooth headphones: see the codec, bitrate and sample rate.",
+   "ind": "Kelola headphone Bluetooth: lihat codec, bitrate, dan sample rate."
+  },
+  {
+   "id": "EZTECH.EasyNet",
+   "name": "EasyNet",
+   "cat": "own",
+   "page": "https://www.eztechid.com/support/easynet",
+   "file": "https://www.eztechid.com/files/EasyNet.msi",
+   "img": "img/tools/easynet.png",
+   "zh": "管理 Wi-Fi 网卡：查驱动、看实时网速、测速。",
+   "en": "Manage your Wi-Fi adapter: check the driver, watch traffic and test the speed.",
+   "ind": "Kelola adapter Wi-Fi: cek driver, pantau trafik, dan tes kecepatan."
+  },
+  {
    "id": "LocalSend.LocalSend",
    "name": "LocalSend",
    "repo": "localsend/localsend",

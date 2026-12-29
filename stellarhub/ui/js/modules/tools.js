@@ -6,7 +6,7 @@
 const { $, $$, esc, ic } = SH;
 const t = SH.t, ENG = 'hangar', LANG = SH.i18n.lang;
 SH.icons.add({ star: '<path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.8 1-5.9L3.500 9.800l5.900-.8z"/>' });
-const CATS = [['', 'All'], ['phone', 'Phone and files'], ['media', 'Video and pictures'], ['office', 'Documents'], ['desk', 'Desktop tools'], ['sys', 'System'], ['fun', 'Fun']];
+const CATS = [['', 'All'], ['own', 'Free from EZTECH'], ['phone', 'Phone and files'], ['media', 'Video and pictures'], ['office', 'Documents'], ['desk', 'Desktop tools'], ['sys', 'System'], ['fun', 'Fun']];
 let REAL = false, items = [], date = '', cat = '', box = null, inst = new Set(), icons = {}, scanned = false, tail = Promise.resolve();
 const st = new Map();   /* id -> { s: wait | down | inst | fail, p, msg, note, job } */
 const line = a => LANG === 'zh' ? a.zh : LANG === 'id' ? a.ind : t(a.en);
@@ -16,6 +16,7 @@ const shown = () => items.filter(a => !cat || a.cat === cat);
 function button(a) {
   const s = st.get(a.id);
   if (inst.has(a.id)) return `<span class="rc-ok">${ic('check')}${t('Installed')}</span>`;
+  if (a.file) return `<button class="btn pri" data-file>${t('Download now')}</button>`;
   if (s && s.s === 'wait') return `<button class="btn sec" data-stop>${t('Waiting…')}</button>`;
   if (s && s.s === 'down') return `<button class="btn sec" data-stop title="${t('Cancel')}">${s.p ? SH.fmtPct(s.p * 100) : t('Downloading…')}</button>`;
   if (s && s.s === 'inst') return `<button class="btn sec" disabled>${t('Installing…')}</button>`;
@@ -37,8 +38,8 @@ function paint(a) {
   c.classList.toggle('busy', !!s && s.s !== 'fail' && !inst.has(a.id));
 }
 const HUE = { phone: 'a', media: 'b', office: 'c', desk: 'd', sys: 'e', fun: 'f' };
-function icon(a) { return icons[a.id] ? `<img src="${icons[a.id]}" alt="">` : `<i data-h="${HUE[a.cat] || 'a'}">${esc(a.name[0].toUpperCase())}</i>`; }
-const card = a => `<article class="rc-c" data-id="${esc(a.id)}"><span class="rc-i">${icon(a)}</span><div class="rc-n"><b>${esc(a.name)}</b><p></p><button data-web title="${t('Open its GitHub page')}">${ic('star')}${stars(a.stars)}<span>GitHub</span></button></div><div class="rc-a"></div></article>`;
+function icon(a) { if (a.img) return `<img src="${a.img}" alt="">`; return icons[a.id] ? `<img src="${icons[a.id]}" alt="">` : `<i data-h="${HUE[a.cat] || 'a'}">${esc(a.name[0].toUpperCase())}</i>`; }
+const card = a => `<article class="rc-c" data-id="${esc(a.id)}"><span class="rc-i">${icon(a)}</span><div class="rc-n"><b>${esc(a.name)}</b><p></p>${a.page ? `<button data-web title="${esc(a.page)}">eztechid.com</button>` : `<button data-web title="${t('Open its GitHub page')}">${ic('star')}${stars(a.stars)}<span>GitHub</span></button>`}</div><div class="rc-a"></div></article>`;
 /* "All" is laid out by kind, each with its own heading; a chosen kind is one grid */
 function grid() {
   const g = $('.rc-g', box); if (!g) return; const l = shown();
@@ -59,7 +60,7 @@ async function scan() {
   if (!REAL || scanned) return; scanned = true;
   const all = items.map(a => a.id);
   try { const got = await SH.engine(ENG, 'icons_cached', all) || {}; setIcons(got);
-    const miss = items.filter(a => !got[a.id]);
+    const miss = items.filter(a => !a.img && !got[a.id]);
     if (miss.length) SH.job(ENG, 'fetch_icons', [miss.map(a => ({ id: a.id, name: a.name, icon: '' }))], { activity: false, onProgress: m => { if (m.data && m.data.icons) setIcons(m.data.icons); } }).then(r => r && setIcons(r.icons)).catch(() => {}); } catch {}
   try { const r = await SH.job(ENG, 'scan_installed', [items.map(a => [a.id, a.name])], { activity: false });
     inst = new Set((r && r.installed || []).filter(id => all.includes(id))); items.forEach(paint); } catch { scanned = false; }
@@ -90,9 +91,11 @@ function click(e) {
   const f = e.target.closest('[data-c]');
   if (f) { cat = f.dataset.c; $$('.rc-f [data-c]', box).forEach(b => { b.classList.toggle('on', b === f); b.setAttribute('aria-selected', b === f); }); grid(); SH.sound('tab_switch'); return; }
   const c = e.target.closest('.rc-c'), a = c && items.find(x => x.id === c.dataset.id); if (!a) return;
-  if (e.target.closest('[data-get]')) get(a);
+  const open = u => SH.call('open_url', u).then(r => { if (r === undefined) window.open(u); });
+  if (e.target.closest('[data-file]')) { open(a.file); SH.toast(t('Your browser is downloading it. Open the file when it is done.')); }
+  else if (e.target.closest('[data-get]')) get(a);
   else if (e.target.closest('[data-stop]')) { const s = st.get(a.id); if (s) { s.stop = true; if (s.job) s.job.cancel(); else { st.delete(a.id); paint(a); } } }
-  else if (e.target.closest('[data-web]')) { const u = 'https://github.com/' + a.repo; SH.call('open_url', u).then(r => { if (r === undefined) window.open(u); }); }
+  else if (e.target.closest('[data-web]')) open(a.page || 'https://github.com/' + a.repo);
 }
 SH.module({
   id: 'tools', real: true,
