@@ -374,6 +374,8 @@ export class Solo {
       if (this.sw < 1) { this.sw += dt / 1.2; const q = Math.min(1, this.sw); gx = -1.3 + 2.6 * q; gk = .5 + 1.1 * Math.sin(q * PI); go = true; } if (this.t0 < 1) { this.t0 += dt / 1.05; const z = 1 - Math.pow(1 - Math.min(1, this.t0), 4); ry = (1 - z) * -1.5; k = .55 + .45 * z; go = true; }
       for (const [n, m] of Object.entries(this.at)) { if (!m.isObject3D) continue; if (!this.big.has(m)) this.big.set(m, [m.scale.x, 1]); const b = this.big.get(m), to = n === this.near ? 1.055 : 1; if (Math.abs(b[1] - to) > .001) { b[1] += (to - b[1]) * e; m.scale.setScalar(b[0] * b[1]); go = true; } }
     }
+    /* left alone, it looks a little to each side now and then and comes back to the front */
+    if (!still && !this.tx && !this.ty) { this.nod = (this.nod || 0) + dt; if (this.nod > 9) { const q = Math.min(1, (this.nod - 9) / 4); ry += .14 * Math.sin(q * 2 * PI) * Math.sin(q * PI); go = true; if (q === 1) this.nod = 0; } } else this.nod = 0;
     /* without animations the levels still go to where the figures are, at once */
     if (still && go) for (let n = 0; n < 4; n++) alive(i, 1);
     if (!go) return; i.g.rotation.x = i.bx + this.rx; i.g.rotation.y = i.by + this.ry + ry; i.g.scale.setScalar(k); aim(i, this.w, this.h); lit(i, gx, gk); this.r.render(i.s, i.cam); this.frames++;
