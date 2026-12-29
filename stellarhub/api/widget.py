@@ -109,15 +109,33 @@ class WidgetApi:
                 if not nxt:
                     return t, out
                 off += nxt
+
+        def listed():
+            # a list that could not be read is read again: an empty one would pass for "no program is using it"
+            for _ in range(4):
+                s = snap()
+                if s[1]:
+                    return s
+                time.sleep(0.1)
+            return None
+
+        def counters():
+            # not Dedicated Usage: it counts shared pictures again in every program
+            return monitor._PdhArray({"gpu": monitor.PDH_PATHS["gpu"], "vram": r"\GPU Process Memory(*)\Local Usage"})
         with self._top_lock:
-            prev, fresh = self._top_prev, False
+            prev, fresh, unread = self._top_prev, False, False
             if prev is None or time.monotonic() - prev[0] > 10:
-                prev, fresh = snap(), True
+                prev, fresh = listed(), True
+                if prev is None:
+                    return {"list": [], "unread": True}
             if card and self._top_gpu is None:
-                self._top_gpu, fresh = monitor._PdhArray({"gpu": monitor.PDH_PATHS["gpu"], "vram": r"\GPU Process Memory(*)\Local Usage"}), True  # not Dedicated Usage: it counts shared pictures again in every program
+                self._top_gpu, fresh = counters(), True
             if fresh or time.monotonic() - prev[0] < 0.4:
                 time.sleep(0.6)
-            now = self._top_prev = snap()
+            now = listed()
+            if now is None:
+                return {"list": [], "unread": True}
+            self._top_prev = now
             dt, n, groups, by_pid = max(0.2, now[0] - prev[0]), psutil.cpu_count() or 1, {}, {}
             for (pid, born), (name, used, ram) in now[1].items():
                 g = groups.setdefault(name.lower(), {"key": name.lower(), "n": os.path.splitext(name)[0], "exe": name, "k": 0, "cpu": 0.0, "gpu": 0.0, "ram": 0.0, "vram": 0.0, "pid": pid})
@@ -127,9 +145,19 @@ class WidgetApi:
                 # a process started since the last call: all the time it used counts
                 g["cpu"] += max(0.0, used - (old[1] if old else 0.0)) / dt / n * 100
                 by_pid[pid] = g
-            if card and self._top_gpu.collect():
+            engines = self._top_gpu.array("gpu") if card and self._top_gpu.collect() else []
+            if card and not engines:
+                # the counters did not open, or died (after sleep, a new driver): opened anew, else they stay silent for good
+                self._top_gpu.close()
+                self._top_gpu = counters()
+                time.sleep(0.6)
+                engines = self._top_gpu.array("gpu") if self._top_gpu.collect() else []
+                if not engines:
+                    self._top_gpu.close()
+                    self._top_gpu, unread = None, True
+            if engines:
                 use = {}
-                for inst, v in self._top_gpu.array("gpu"):
+                for inst, v in engines:
                     m = re.match(r"pid_(\d+)_", inst)
                     if m:
                         use[int(m.group(1))] = max(use.get(int(m.group(1)), 0.0), v)
@@ -137,7 +165,10 @@ class WidgetApi:
                 self._top_seen = [x for x in self._top_seen if now[0] - x[0] < 10][-2:] + [(now[0], use)]
                 last = [x[1] for x in self._top_seen]
                 for pid in set().union(*last):
-                    v = sorted(x.get(pid, 0.0) for x in last)[len(last) // 2 if len(last) != 2 else 0]
+                    r = sorted(x.get(pid, 0.0) for x in last)
+                    v = r[len(r) // 2 if len(r) != 2 else 0]
+                    if not v and len(r) == 2 and last[1].get(pid, 0.0) < 95:  # it has only just begun
+                        v = last[1].get(pid, 0.0)
                     if pid in by_pid:
                         by_pid[pid]["gpu"] = min(100.0, by_pid[pid]["gpu"] + v)
                 for inst, v in self._top_gpu.array("vram"):
@@ -162,7 +193,10 @@ class WidgetApi:
                 pass
             for k in kinds:
                 g[k] = round(g[k], 1)
-        return {"list": top, "sum": round(sum(g["cpu"] for g in groups.values()), 1)}
+        out = {"list": top, "sum": round(sum(g["cpu"] for g in groups.values()), 1)}
+        if unread:
+            out["unread"] = True
+        return out
 
     def _top_posix(self, kinds, most):
         """widget_top on macOS / Linux: psutil, one line per app. macOS does not tell an ordinary user what each program

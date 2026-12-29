@@ -130,8 +130,8 @@ const pct = x => x.toFixed(1) + '%';
 const TOP = { cpu: [['处理器占用前十', 'Top 10 · processor'], pct, 100], gpu: [['显卡占用前十', 'Top 10 · graphics card'], pct, 100], ram: [['内存占用前十', 'Top 10 · memory'], x => x >= 1024 ? (x / 1024).toFixed(1) + ' GB' : Math.round(x) + ' MB', 0] };
 TOP.vram = [['显存占用前十', 'Top 10 · video memory'], TOP.ram[1], 0];
 const tops = {
-  k: '', el: null, t: 0, side: 'R', tip: null, ht: 0,
-  open(k, side) { this.hint(null); clearTimeout(this.t); if (this.k === k) { this.out(true); return; } this.k = k; this.side = side; this.show(); this.poll(k); },
+  k: '', el: null, t: 0, side: 'R', tip: null, ht: 0, miss: 0,
+  open(k, side) { this.hint(null); clearTimeout(this.t); if (this.k === k) { this.out(true); return; } this.k = k; this.side = side; this.miss = 0; this.show(); this.poll(k); },
   /* the light line under the pointer's part. It waits a moment, so crossing the widget shows nothing */
   hint(e) {
     clearTimeout(this.ht); if (this.tip) { this.tip.remove(); this.tip = null; } if (!e || this.k || panel.el) return;
@@ -145,6 +145,10 @@ const tops = {
   async poll(k) {
     if (this.k !== k || !this.el) return; let r; try { r = await SH.call('widget_top', k); } catch (e) { console.error(e); }
     if (this.k !== k || !this.el) return; const box = this.el.querySelector('ol');
+    /* an empty list while the gauge shows work was not read: said as it is, and asked again at once */
+    const v = SH.tele.v, some = r && r.list && r.list.some(g => g[k] > 0), work = k === 'gpu' ? v.gpu > 2 : k === 'vram' ? v.vram > .3 : true;
+    if (!some && (!r || r.unread || work)) { this.miss++; box.innerHTML = `<li>${this.miss < 6 ? L('正在看…', 'Looking…') : L('暂时读不到', 'Not available right now')}</li>`; setTimeout(() => this.poll(k), this.miss < 6 ? 500 : 2000); return; }
+    this.miss = 0;
     if (r && r.list) {
       const [, fmt, full] = TOP[k], l = r.list.filter(g => g[k] > 0).slice(0, 10), mx = full || Math.max(1, ...l.map(g => g[k])), dup = {}; l.forEach(g => { dup[g.n] = (dup[g.n] || 0) + 1; });
       box.innerHTML = l.length ? l.map((g, i) => `<li><i style="width:${Math.min(100, g[k] / mx * 100).toFixed(1)}%"></i><em>${i + 1}</em><span>${esc(dup[g.n] > 1 ? g.exe : g.n)}${g.k > 1 ? `<small> ×${g.k}</small>` : ''}</span><b>${fmt(g[k])}</b></li>`).join('') : `<li>${L('现在没有程序在用', 'Nothing is using it now')}</li>`;
