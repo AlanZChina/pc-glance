@@ -133,7 +133,7 @@ function build(again) {
     const c = q('cpu'), g = q('gpu'), m = q('ram'), r = q('vram'), set = (el, spec) => e.part(el, engKind + JSON.stringify(spec), spec), head = (x, s, tag) => { x.titled = true; put(x.md, (tag ? `<u class="nw-tag" style="--tg:${tag[1]}">${tag[0]}</u>` : '') + esc(s)); x.md.title = s; };
     if (c) { set(c.hw, { t: 'cpu', o: { b: p.C.b, l: p.C.l, s: p.C.s, f: p.C.f, v: p.C.v, fx: 1 } }); head(c, zh() ? p.C.z : short(HW().cpu || comp('cpu').title)); }
     if (g && p.G) {
-      const G = p.G, fans = gpuFans(v).length, gn = HW().gpu || comp('gpu').title || '', chip = p.lap || inside(gn), nm = G.model.replace(/ (Laptop|Mobile)\b.*/i, ''), two = G.series ? [G.series, nm] : (nm.match(/^(.*graphics)\s*(.*)$/i) || [0, nm, '']).slice(1).filter(Boolean);
+      const G = p.G, fans = gpuFans(v).length, gn = HW().gpu || comp('gpu').title || '', chip = p.lap || inside(gn), nm = G.model.replace(/ (Laptop|Mobile)\b.*/i, ''), two = G.series ? [G.series, nm.replace(/^(RTX|ARC)\s+/i, m => G.series.toUpperCase().endsWith(m.trim().toUpperCase()) ? '' : m)] : (nm.match(/^(.*graphics)\s*(.*)$/i) || [0, nm, '']).slice(1).filter(Boolean);
       set(g.hw, G.soc ? { t: 'cpu', o: { b: G.chip, l: [G.soc.n], v: G.soc.v, f: 'soc', die: 1, cores: HW().gpuCores || 0 } } : chip ? { t: 'cpu', o: { b: G.chip, l: two, s: p.lap && G.series ? 'LAPTOP' : '', f: 'bga', fx: 1 } } : { t: 'gpu', o: { b: G.b, series: G.series, fans: Math.min(3, fans || 2), led: G.chip && G.chip.a } });
       const own = inside(gn); head(g, own ? G.model : zh() ? G.z : [G.b && G.b.t, G.model].filter(Boolean).join(' '), G.chip && [zh() ? own ? '核显' : G.tag : G.chip.t, { nvidia: '#4f8a00', amd: '#d11f2b', intel: '#0068b5', apple: '#3a3f47' }[G.chip.id] || '#555']);
     }
