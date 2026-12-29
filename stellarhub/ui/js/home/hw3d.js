@@ -394,7 +394,8 @@ export class Cells {
     this.o = o; this.c = mk(16, 16); this.r = engine(this.c, o); this.r.setPixelRatio(1); this.env = studio(this.r); this.m = new Map(); this.q = []; this.on = true; this.fps = o.fps ?? 30; this.still = false; this.last = 0; this.id = 0; this.W = this.H = 0; this.frames = 0;
     this.ro = new ResizeObserver(() => { this.pack = true; this.wake(); }); this.c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!this.dead && o.lost) o.lost(); });
   }
-  dpr() { return Math.min(this.o.dpr ?? 2, devicePixelRatio || 1); }
+  /* px: the pixel look draws small and shows it in blocks */
+  dpr() { return this.px ? 1 / this.px : Math.min(this.o.dpr ?? 2, devicePixelRatio || 1); }
   /* make() 搭模型：排着队一个一个搭，页面不会卡住 */
   set(el, key, make, o = {}) {
     let i = this.m.get(el); if (i && i.key === key) return i; const rpm = i && i.rpm; if (i) this.drop(el);
@@ -414,17 +415,19 @@ export class Cells {
   sweep(el, delay = 0) { const i = this.m.get(el); if (!i || this.still || i.sw !== undefined && i.sw < 1) return; i.sw = -delay; this.wake(); }
   /* 出场：从背面转过来，由小变大 */
   enter(el, delay = 0, d = 1.05, turn = 3.6) { const i = this.m.get(el); if (!i || this.still) return; i.t0 = -delay; i.td = d; i.tu = turn; this.wake(); }
-  /* the mouse moved: the part under it turns towards it, the others a little; a moment later all of them face front again */
+  /* the mouse moved: the parts of the card under it turn towards it and stay so while it is there; the others look at it a little */
   look(x, y) {
-    if (this.still || !this.on) return; clearTimeout(this.lookT); const W = innerWidth, H = innerHeight, c = v => Math.max(-1, Math.min(1, v));
+    if (this.still || !this.on) return; const W = innerWidth, H = innerHeight, c = v => Math.max(-1, Math.min(1, v)); this.busy = performance.now();
     for (const i of this.m.values()) {
-      if (i.fix || !i.ready) continue; const b = i.el.getBoundingClientRect(); if (!b.width) continue;
+      if (i.fix || !i.ready) continue; const b = (i.card || (i.card = i.el.closest('.nw-g,.f,.d') || i.el)).getBoundingClientRect(); if (!b.width) continue;
       const dx = x - b.left - b.width / 2, dy = y - b.top - b.height / 2, near = Math.abs(dx) < b.width / 2 && Math.abs(dy) < b.height / 2;
-      i.ty = near ? c(dx / b.width * 2) * .42 : c(dx / W * 1.6) * .16; i.tx = near ? c(dy / b.height * 2) * .3 : c(dy / H * 1.6) * .1;
+      i.ty = near ? c(dx / b.width * 2) * .42 : c(dx / W * 1.6) * .1; i.tx = near ? c(dy / b.height * 2) * .26 : c(dy / H * 1.6) * .06;
     }
-    this.lookT = setTimeout(() => this.rest(), 1500); this.wake();
+    this.wake();
   }
-  rest() { clearTimeout(this.lookT); for (const i of this.m.values()) i.tx = i.ty = 0; this.wake(); }
+  /* saving power (on battery): the fans and lights only run while somebody is using the page */
+  idle() { return this.calm && performance.now() - (this.busy || 0) > 5000; }
+  rest() { for (const i of this.m.values()) i.tx = i.ty = 0; this.wake(); }
   /* a click: one small swing to the side and back */
   swing(el, delay = 0) { const i = this.m.get(el); if (!i || this.still) return; i.wg = -delay; this.wake(); }
   has(el) { const i = this.m.get(el); return !!(i && i.ready); }
@@ -439,10 +442,10 @@ export class Cells {
   tick(now) {
     this.id = 0; if (this.dead || !this.on) return; if (document.hidden) { this.last = 0; setTimeout(() => this.wake(), 700); return; }
     const gap = 1000 / (document.hasFocus() || this.quick ? this.fps : Math.min(20, this.fps)) - (now - this.last); if (gap > 4) { this.id = -1; setTimeout(() => { this.id = 0; this.wake(); }, Math.max(0, gap - 7)); return; } const dt = this.last ? Math.min(.06, (now - this.last) / 1000) : .016; this.last = now;
-    if (this.q.length) { const i = this.q.shift(); if (this.m.get(i.el) === i) this.build(i); } if (this.pack) this.layout(); let more = this.q.length > 0; const l = [];
+    if (this.q.length) { const i = this.q.shift(); if (this.m.get(i.el) === i) this.build(i); } if (this.pack) this.layout(); let more = this.q.length > 0; const l = [], off = this.still || this.idle();
     for (const i of this.m.values()) {
       if (!i.ready || !(i.w > 1 && i.h > 1)) continue; let go = i.dirty; i.dirty = false;
-      if (!this.still && i.spin.some(s => (s.m.userData.rpm ?? s.rpm) > 0)) { spun(i, dt); go = more = true; } if (!this.still && i.model.userData.tick) { more = true; i.al = (i.al ?? 1) + dt; if (i.al >= 1 / 19) { alive(i, Math.min(.12, i.al)); i.al = 0; go = true; } }
+      if (!off && i.spin.some(s => (s.m.userData.rpm ?? s.rpm) > 0)) { spun(i, dt); go = more = true; } if (!off && i.model.userData.tick) { more = true; i.al = (i.al ?? 1) + dt; if (i.al >= 1 / 19) { alive(i, Math.min(.12, i.al)); i.al = 0; go = true; } }
       const e = 1 - Math.exp(-dt * 9), a = (i.tx - i.rx) * e, b = (i.ty - i.ry) * e; if (Math.abs(i.tx - i.rx) + Math.abs(i.ty - i.ry) > .002) { i.rx += a; i.ry += b; go = more = true; }
       let gx = 0, gk = .5; if (i.sw !== undefined && i.sw < 1) { i.sw += dt / 1.15; go = more = true; const q = Math.max(0, Math.min(1, i.sw)); if (i.sw > 0 && q < 1) { gx = -1.3 + 2.6 * q; gk = .5 + 1.1 * Math.sin(q * PI); } }
       let ry = 0, k = 1; if (i.t0 !== undefined) { i.t0 += dt; go = more = true; const q = Math.max(0, Math.min(1, i.t0 / i.td)), z = 1 - Math.pow(1 - q, 4); ry = (1 - z) * -i.tu; k = i.tu > 2 ? .35 + .65 * z : .86 + .14 * z; i.g.visible = i.t0 > 0; if (q >= 1) i.t0 = undefined; }
@@ -453,6 +456,6 @@ export class Cells {
     for (const [i] of l) { i.x.globalCompositeOperation = 'copy'; i.x.drawImage(this.c, i.ax, i.ay, i.w, i.h, 0, 0, i.w, i.h); } if (l.length) this.frames++;
     if (more) this.wake(); else this.last = 0;
   }
-  dispose() { this.dead = true; clearTimeout(this.lookT); cancelAnimationFrame(this.id); for (const el of [...this.m.keys()]) this.drop(el); this.ro.disconnect(); this.env.dispose(); this.r.dispose(); this.r.forceContextLoss(); }
+  dispose() { this.dead = true; cancelAnimationFrame(this.id); for (const el of [...this.m.keys()]) this.drop(el); this.ro.disconnect(); this.env.dispose(); this.r.dispose(); this.r.forceContextLoss(); }
 }
 export { logo, THREE, slab, rr, box, mesh, mat, decal, decalAt, say, hole, shadow, V };

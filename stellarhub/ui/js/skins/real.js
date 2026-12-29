@@ -44,9 +44,8 @@ const skin = (id, name, w, h, sw, Z, V, bare) => SH.skins.add({
   },
 });
 const plain = () => { if (solo) solo.dispose(); solo = null; if (root) { root.querySelector('.r3b').hidden = false; root.querySelector('canvas').hidden = true; } };
-skin('shelf', ['展台', 'The stand'], 640, 268, ['#f2f3f6', '#1f86f2', '#9b5be8'], { cpu: [2, 2, 24, 96], gpu: [26, 2, 27, 96], ram: [53, 2, 24, 96], vram: [77, 2, 21, 96] }, { rx: .13, pad: 1.03 });
+skin('shelf', ['展台', 'The stand'], 640, 268, ['#f2f3f6', '#1f86f2', '#9b5be8'], { cpu: [2, 2, 24, 96], gpu: [26, 2, 27, 96], ram: [53, 2, 24, 96], vram: [77, 2, 21, 96] }, { rx: .05, pad: 1.03 });
 skin('twin', ['双风扇', 'Twin fans'], 600, 314, ['#1b1f26', '#1f86f2', '#9b5be8'], { cpu: [0, 0, 37.5, 100], ram: [38, 0, 12, 100], vram: [50, 0, 12, 100], gpu: [62.5, 0, 37.5, 100] }, { pad: 1.03 });
-skin('tanks', ['玻璃水箱', 'Glass tanks'], 560, 334, ['#1c1f26', '#2dbd63', '#f2951d'], { cpu: [2, 0, 24, 100], gpu: [26, 0, 24, 100], ram: [50, 0, 24, 100], vram: [74, 0, 24, 100] }, { pad: 1.04, rx: .03 });
 skin('tower', ['小主机', 'Small tower'], 620, 300, ['#f3f4f7', '#0e1116', '#1f86f2'], { cpu0: [2, 4, 40, 50], gpu0: [2, 54, 40, 42], cpu: [52, 6, 46, 18], gpu: [52, 24, 46, 16], ram: [52, 40, 46, 16], vram: [52, 56, 46, 16] }, { rx: .05, pad: 1.05 }, true);
 skin('chips', ['芯片', 'The chips'], 600, 340, ['#26735c', '#4f7bff', '#ff3b22'], { cpu: [0, 0, 50, 78], gpu: [50, 0, 50, 78], ram: [0, 78, 50, 22], vram: [50, 78, 50, 22] }, { pad: 1.1 });
 })();

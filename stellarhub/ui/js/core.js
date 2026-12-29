@@ -1542,7 +1542,7 @@ window.SH = Object.assign(window.SH || {}, {
   resolveMode, applyMode, tone,
   THEMES, themeName,
   engine, job, activity, logActivity, activityText, fmtUptime, setPending, checkup, Spring, springEase, EASE, anim, assemble, tickers, fmt1, fmtInt, fmtPct, fmtLocalDate, PCT_SP, fmtBytes, countUp, rollNumber, fitText, esc,
-  ic, icons, emptyState, emptyArt, ago, lastRun, onScreen, autoAnalyze, chartKit, PC, MODS, modById, registry, module, homeVariant, actions, GROUPS, KEEP, groupOf, lookId: lookOf, hw3d: () => lookOf() === 'real' && !SH.no3d,
+  ic, icons, emptyState, emptyArt, ago, lastRun, onScreen, autoAnalyze, chartKit, PC, MODS, modById, registry, module, homeVariant, actions, GROUPS, KEEP, groupOf, lookId: lookOf, hw3d: () => lookOf() !== 'simple' && !SH.no3d,
   sortable,
   go: () => {}, toast: () => {}, openComponent: () => {}, sfScan, sound,
   /* the window coming in after the start screen, and going away when StellarHub closes, updates or reopens as

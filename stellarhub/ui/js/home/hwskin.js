@@ -64,19 +64,12 @@ export function twin(o) {
   G.userData.set = d => { let n = 0; for (const k of ['cpu', 'gpu']) { L[k].r.userData.level(d[k].p, hot(k, d[k])); n += L[k].s.userData.put(k + pc(d[k]), d) + L[k].t.userData.put(sub(d[k], ''), d); } spin.forEach((s, i) => { s.userData.rpm = o.rpm2(i); }); for (const k of ['ram', 'vram']) { L[k].g.userData.level(d[k].k, hot(k, d[k]), .25); n += L[k].t.userData.put(pc(d[k]), d); } return n; };
   G.userData.tick = dt => { live.forEach(x => x.userData.tick(dt)); return true; }; return G;
 }
-/* 3 玻璃水箱 */
-export function tanks(o) {
-  const G = new THREE.Group(), bm = mat(0x1c1f26, .32, .3, { clearcoat: 1, clearcoatRoughness: .08 }); put(G, new THREE.Mesh(box(11.6, 1.95, 2.5, .3, .07), bm), 0, -2.86, -1.3); const S = {}; G.userData.at = {};
-  KEY.forEach((k, i) => { const x = -4.2 + i * 2.8, t = put(G, tube(.98, 3.9, TINT[k], 1, 11), x, .05, 0), s = put(G, sign(2.7, 1.8, (g, w, h, d) => { T(g, o.names[i], w / 2, .24, .3, 500, '#b9c1ce'); big(g, pc(d[k]), w / 2, .85, .86, '#fff'); T(g, sub(d[k], o.watt), w / 2, 1.5, .31, 600, '#dfe4ec'); }), x, -2.86, 1.21), e = put(G, halo(2.6, 1.1, TINT[k], .5), x, -1.875, .1); e.rotation.x = -Math.PI / 2; S[k] = { t, s, e }; G.userData.at[k] = t; });
-  G.userData.set = d => KEY.reduce((n, k) => { const q = d[k], c = hot(k, q); S[k].t.userData.level(q.p ?? q.k, c, 'k' in q ? .18 : q.p || 0); S[k].e.material.color.set(c); return n + S[k].s.userData.put(key(k, q), d); }, 0);
-  G.userData.tick = dt => { KEY.forEach(k => S[k].t.userData.tick(dt)); return true; }; return G;
-}
 /* 4 小主机，旁边一块小屏幕 */
 export function tower(o) {
-  const G = new THREE.Group(), A = put(G, new THREE.Group(), -3.5, 0, 0), spin = G.userData.spin = [], W = 5.6, Hh = 6.2, D = 2.9, sh = mat(0xf3f4f7, .32, .06, { clearcoat: .9, clearcoatRoughness: .1 }), dk = mat(0x15181e, .55, .1), live = []; A.rotation.y = .3;
+  const G = new THREE.Group(), A = put(G, new THREE.Group(), -3.5, 0, 0), spin = G.userData.spin = [], W = 5.6, Hh = 6.2, D = 2.9, sh = mat(0xf3f4f7, .32, .06, { clearcoat: .9, clearcoatRoughness: .1 }), dk = mat(0x15181e, .55, .1), live = []; A.rotation.y = .06;
   let gs = [], pr, led = basic(TINT.ram), fl = basic(TINT.cpu), glow, lamp, mac;
   if (o.mac) { /* a small aluminium desktop, and the chip that is inside it above */
-    A.rotation.y = .42; const al = mat(0xd5d9df, .34, .92), bx = put(A, new THREE.Mesh(slab(rr(4.9, 4.9, .95), 2.0, .1, 6), al), 0, -3.12, -1.9); bx.rotation.x = -Math.PI / 2; const f = -1.9 + 2.45 + .11;
+    A.rotation.y = .1; const al = mat(0xd5d9df, .34, .92), bx = put(A, new THREE.Mesh(slab(rr(4.9, 4.9, .95), 2.0, .1, 6), al), 0, -3.12, -1.9); bx.rotation.x = -Math.PI / 2; const f = -1.9 + 2.45 + .11;
     for (const x of [-1.5, -.95]) put(A, new THREE.Mesh(slab(rr(.36, .13, .06), .02, .004), dk), x, -2.1, f); put(A, new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .02, 28).rotateX(Math.PI / 2), dk), 1.15, -2.1, f + .01); put(A, new THREE.Mesh(new THREE.SphereGeometry(.055, 20, 14), fl), 1.6, -2.1, f + .01);
     mac = put(A, H.cpu({ ...o.cpu, fx: 1 }), 0, 1.05, -1.1, 1.36); mac.rotation.set(-.34, -.1, 0); glow = put(A, halo(7, 5.4, TINT.cpu, .26), 0, 1.05, -1.7); lamp = new THREE.PointLight(TINT.cpu, 16, 8, 1.6); lamp.position.set(0, -.2, -.6); A.add(lamp);
   } else {
@@ -91,8 +84,8 @@ export function tower(o) {
   lamp = new THREE.PointLight(TINT.cpu, 14, 7, 1.6); lamp.position.set(.4, .9, -.6); A.add(lamp);
   }
   /* 屏幕 */
-  const S = put(G, new THREE.Group(), 3.7, .15, .1); S.rotation.y = -.16; put(S, new THREE.Mesh(slab(rr(6.5, 5.1, .42), .3, .08, 5), sh), 0, .2, -.3); put(S, new THREE.Mesh(slab(rr(6.06, 4.66, .28), .03, .008), mat(0x0e1116, .3, .1, { plain: 1 })), 0, .2, 0); put(S, new THREE.Mesh(box(1.1, .9, .3, .08, .04), sh), 0, -2.6, -.4); put(S, new THREE.Mesh(box(2.8, .2, 1.5, .1, .05), sh), 0, -3.12, -.95);
-  const scr = put(S, sign(5.9, 4.5, (c, w, h, d) => { const nx = Math.max(1.36, .12 + wide(c, o.names, .36, 600) + .22); KEY.forEach((k, i) => { const y = .5 + i * .96, q = d[k], col = lite(k, q); T(c, o.names[i], .12, y, .36, 600, '#e8ecf3', 'left'); const pw = T(c, pc(q), nx, y - .02, .6, 700, col, 'left'); if (pc(q) !== '—') T(c, '%', nx + .04 + pw, y + .08, .32, 600, col, 'left'); T(c, sub(q, o.watt), w - .12, y, .34, 500, '#b4bcc9', 'right'); c.fillStyle = '#262c36'; c.beginPath(); c.roundRect(.12, y + .38, w - .24, .14, .07); c.fill(); c.fillStyle = col; c.beginPath(); c.roundRect(.12, y + .38, Math.max(.14, (w - .24) * (q.p ?? q.k ?? 0)), .14, .07); c.fill(); }); T(c, d.foot[0], .12, 4.27, .31, 500, '#8d97a8', 'left'); T(c, d.foot[1], w - .12, 4.27, .34, 700, '#ffd34d', 'right'); }, 130), 0, .2, .036);
+  const S = put(G, new THREE.Group(), 3.7, .15, .1); S.rotation.y = -.04; put(S, new THREE.Mesh(slab(rr(6.5, 5.1, .42), .3, .08, 5), sh), 0, .2, -.3); put(S, new THREE.Mesh(slab(rr(6.06, 4.66, .28), .03, .008), mat(0x0e1116, .3, .1, { plain: 1 })), 0, .2, 0); put(S, new THREE.Mesh(box(1.1, .9, .3, .08, .04), sh), 0, -2.6, -.4); put(S, new THREE.Mesh(box(2.8, .2, 1.5, .1, .05), sh), 0, -3.12, -.95);
+  const scr = put(S, sign(5.9, 4.5, (c, w, h, d) => { const nx = Math.max(1.36, .12 + wide(c, o.names, .36, 600) + .22); KEY.forEach((k, i) => { const y = .5 + i * .96, q = d[k], col = lite(k, q); T(c, o.names[i], .12, y, .36, 600, '#e8ecf3', 'left'); const pw = T(c, pc(q), nx, y - .02, .6, 700, col, 'left'); if (pc(q) !== '—') T(c, '%', nx + .04 + pw, y + .08, .32, 600, col, 'left'); T(c, sub(q, o.watt), w - .12, y, .34, 500, '#b4bcc9', 'right'); c.fillStyle = '#262c36'; c.beginPath(); c.roundRect(.12, y + .38, w - .24, .14, .07); c.fill(); c.fillStyle = col; c.beginPath(); c.roundRect(.12, y + .38, Math.max(.14, (w - .24) * (q.p ?? q.k ?? 0)), .14, .07); c.fill(); }); T(c, d.foot[0], .12, 4.27, .34, 600, '#c3cbd8', 'left'); T(c, d.foot[1], w - .12, 4.27, .34, 700, '#ffd34d', 'right'); }, 130), 0, .2, .036);
   const sg = put(S, new THREE.Mesh(slab(rr(6.06, 4.66, .28), .01, .002), film(.05, .8, .2)), 0, .2, .05); sg.renderOrder = 6; G.userData.at = { scr, tower: A };
   const lc = new THREE.Color(TINT.cpu); G.userData.set = d => { lc.copy(heat(d.cpu.temp)); led.color.set(hot('ram', d.ram)); if (mac) mac.userData.load(d.cpu.p, d.cpu.temp); else { pr.userData.level(d.cpu.p, hot('cpu', d.cpu)); spin[0].userData.rpm = o.rpm2(0) * 1.6; } for (let i = 1; i < Math.min(4, spin.length); i++) spin[i].userData.rpm = o.rpm2(0); gs.forEach((s, i) => { s.userData.rpm = o.rpm(i); }); return scr.userData.put(KEY.map(k => key(k, d[k])).join() + d.foot, d); };
   G.userData.tick = dt => { live.forEach(x => x.userData.tick(dt)); if (mac) mac.userData.tick(dt); fl.color.lerp(lc, Math.min(1, dt * 2)); lamp.color.copy(fl.color); glow.material.color.copy(fl.color); return true; }; return G;
@@ -112,4 +105,4 @@ export function chips(o) {
   G.userData.set = d => { let n = 0; for (const k of ['cpu', 'gpu']) { L[k].p.userData.load(d[k].p, d[k].temp); n += L[k].s.userData.put(key(k, d[k]), d); } for (const k of ['ram', 'vram']) { L[k].to = d[k].k || 0; L[k].bm.color.set(hot(k, d[k])); n += L[k].t.userData.put(key(k, d[k]), d); } return n; };
   let tm = 0; G.userData.tick = dt => { tm += dt; for (const k of ['cpu', 'gpu']) { const q = L[k]; q.p.userData.tick(dt); const t = q.p.userData.now()[1], r = Math.max(0, Math.min(1, (t - 74) / 24)), b = r * (.82 + .18 * Math.sin(tm * 3.2)); q.back.material.opacity = b * .85; q.pcb.emissiveIntensity = b * .5; q.fm.emissiveIntensity = b * .42; } for (const k of ['ram', 'vram']) { const q = L[k]; q.f = slow(q.f, q.to, dt, 3); q.b.scale.x = Math.max(.02, q.f); } return true; }; return G;
 }
-export const SKINS = { shelf, twin, tanks, tower, chips };
+export const SKINS = { shelf, twin, tower, chips };

@@ -6,12 +6,12 @@
 const { $, $$, esc, ic } = SH;
 const t = SH.t, ENG = 'hangar', LANG = SH.i18n.lang;
 SH.icons.add({ star: '<path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.8 1-5.9L3.500 9.800l5.900-.8z"/>' });
-const CATS = [['', 'All'], ...(['id', 'en', 'zh'].includes(LANG) ? [['idn', 'For Indonesia']] : []), ['phone', 'Phone and files'], ['media', 'Video and pictures'], ['office', 'Documents'], ['desk', 'Desktop tools'], ['sys', 'System']];
+const CATS = [['', 'All'], ['phone', 'Phone and files'], ['media', 'Video and pictures'], ['office', 'Documents'], ['desk', 'Desktop tools'], ['sys', 'System']];
 let REAL = false, items = [], date = '', cat = '', box = null, inst = new Set(), icons = {}, scanned = false, tail = Promise.resolve();
 const st = new Map();   /* id -> { s: wait | down | inst | fail, p, msg, note, job } */
 const line = a => LANG === 'zh' ? a.zh : LANG === 'id' ? a.ind : t(a.en);
 const stars = n => LANG === 'zh' && n < 1e4 ? String(n) : LANG === 'zh' ? (n / 1e4).toFixed(1).replace(/\.0$/, '') + ' 万' : n >= 1e3 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0) + 'k' : String(n);
-const shown = () => items.filter(a => !cat || (cat === 'idn' ? a.idn : a.cat === cat));
+const shown = () => items.filter(a => !cat || a.cat === cat);
 
 function button(a) {
   const s = st.get(a.id);
@@ -43,7 +43,7 @@ const card = a => `<article class="rc-c" data-id="${esc(a.id)}"><span class="rc-
 function grid() {
   const g = $('.rc-g', box); if (!g) return; const l = shown();
   const part = (n, x) => x.length ? `<section class="rc-s">${n ? `<h3>${t(n)}</h3>` : ''}<div class="rc-l pan">${x.map(card).join('')}</div></section>` : '';
-  g.innerHTML = cat ? part('', l) : CATS.filter(([k]) => k && k !== 'idn').map(([k, n]) => part(n, l.filter(a => a.cat === k))).join('');
+  g.innerHTML = cat ? part('', l) : CATS.filter(([k]) => k).map(([k, n]) => part(n, l.filter(a => a.cat === k))).join('');
   l.forEach(paint); g.scrollTop = 0;
 }
 function draw() {

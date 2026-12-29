@@ -115,7 +115,7 @@ async function engine() {
   if (kind === '3d') { try { const H = await load('hw3d.js'); if (root === box) e = new H.Cells({ lost: () => { SH.no3d = true; if (root) build(true); } }); } catch (x) { console.warn('3D', x); SH.no3d = true; was = 'flat'; } }
   if (!e && root === box) { const F = await load('hwflat.js'); if (root === box) e = new F.Flat(); }
   if (root !== box || !e) { if (e) e.dispose(); return null; }
-  if (eng) eng.dispose(); eng = e; engKind = want() === '3d' && e.flat ? 'flat' : was; made = ''; eng.still = still(); document.documentElement.dataset.hwd = e.flat ? 'flat' : '3d'; return eng;
+  if (eng) eng.dispose(); eng = e; engKind = want() === '3d' && e.flat ? 'flat' : was; made = ''; eng.still = still(); eng.calm = !!state.lite; document.documentElement.dataset.hwd = e.flat ? 'flat' : '3d'; return eng;
 }
 const num2 = s => +(String(s || '').match(/[\d.]+/) || [0])[0];
 /* what the engine measured (pc_info's hw); a PC it knows less about falls back to the plain names */
@@ -129,7 +129,7 @@ const slotOf = s => (String(s).match(/([A-H]\d)\s*$/i) || String(s).match(/DIMM\
 /* one cell each; a cell is only built again when its part changes */
 function build(again) {
   engine().then(e => {
-    if (!e || !root) return; const p = parts(), v = T.v, q = k => cards.find(c => c.m.k === k), key = JSON.stringify([p.C.z, p.G && p.G.z, p.R, p.gb, gpuFans(v).length, p.M]); if (key === made && !again) return; made = key; P0 = p;
+    if (!e || !root) return; const px = SH.lookId() === 'pixel' ? 1.5 : 0; if (!e.flat && (e.px || 0) !== px) { e.px = px; e.pack = true; e.wake(); } const p = parts(), v = T.v, q = k => cards.find(c => c.m.k === k), key = JSON.stringify([p.C.z, p.G && p.G.z, p.R, p.gb, gpuFans(v).length, p.M]); if (key === made && !again) return; made = key; P0 = p;
     const c = q('cpu'), g = q('gpu'), m = q('ram'), r = q('vram'), set = (el, spec) => e.part(el, engKind + JSON.stringify(spec), spec), head = (x, s, tag) => { x.titled = true; put(x.md, (tag ? `<u class="nw-tag" style="--tg:${tag[1]}">${tag[0]}</u>` : '') + esc(s)); x.md.title = s; };
     if (c) { set(c.hw, { t: 'cpu', o: { b: p.C.b, l: p.C.l, s: p.C.s, f: p.C.f, v: p.C.v, fx: 1 } }); head(c, zh() ? p.C.z : short(HW().cpu || comp('cpu').title)); }
     if (g && p.G) {
@@ -229,7 +229,7 @@ function miles() {
 const NAMES = [[/^fan( \d+)?$/i, m => t('Fan') + (m[1] || '')], [/^cpu (opt|optional)/i, () => t('Processor fan 2')], [/^cpu fan/i, () => t('Processor fan')], [/pump|aio/i, () => t('Pump')], [/^chipset fan|^pch fan/i, () => t('Chipset fan')], [/^(?:system|chassis|case|sys)[ _]*fan ?#?(\d*)/i, m => t('Case fan {n}', { n: m[1] }).trim()], [/^fan ?#?(\d+)/i, m => t('Fan {n}', { n: m[1] })],
   [/^vrm|mos/i, () => t('VRM')], [/^(chipset|pch)/i, () => t('Chipset')], [/^(system|motherboard|mainboard)/i, () => t('Board')], [/^cpu socket/i, () => t('CPU socket')], [/^pcie/i, () => t('Card slot')], [/^m\.?2/i, () => t('M.2 slot')], [/^temperature ?#?(\d+)/i, m => t('Sensor {n}', { n: m[1] })]];
 const nice = n => { for (const [re, f] of NAMES) { const m = re.exec(n); if (m) return f(m); } return n; };
-const still = () => SH.effInt() === 'min' || state.lite;
+const still = () => SH.effInt() === 'min';
 /* every fan of the graphics card on its own; a driver that only knows a percentage gives that */
 function gpuFans(v) {
   const g = gv(v), l = (v.fanGpuRpms || []).filter(num), nm = i => l.length > 1 ? t('GPU {n}', { n: i + 1 }) : t('Graphics card fan'), main = !(SH.gpuSel && SH.gpuSel.multi && SH.gpuSel.multi()) || g === v || g.fanGpu === v.fanGpu;
@@ -271,16 +271,16 @@ function fastest(d) {
   if (/sata/i.test(d.bus || '') && !d.ext && d.kind !== 'hdd') return t('up to {n} MB/s', { n: 600 }); const s = Math.max(d.read || 0, d.write || 0), k = d.name || d.n; if (s > (peak[k] || 0) * 1.03 && s > 5) { peak[k] = Math.round(s); try { localStorage.setItem('nw.peak', JSON.stringify(peak)); } catch { /* only for this session */ } }
   return peak[k] > 5 ? t('peak {n} MB/s', { n: peak[k] }) : '';
 }
-const WAVE = '<span class="wv"><svg viewBox="0 0 600 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12V6Q19 0 38 6T75 6T113 6T150 6T188 6T225 6T263 6T300 6T338 6T375 6T413 6T450 6T488 6T525 6T563 6T600 6V12Z"/></svg></span>';
 function readDisks(v) {
   const box = $('.nd', root), l = (v.disks && v.disks.length ? v.disks : num(v.diskTotal) && v.diskTotal ? [{ name: '', kind: '', temp: null, read: v.diskRead, write: v.diskWrite, vols: [{ l: SH.caps.os === 'windows' ? 'C' : '', used: v.diskUsed, total: v.diskTotal }] }] : []).slice(0, 8), n = l.length;
   if (box._n !== n) { box._n = n; box.style.gridTemplate = n < 3 ? `repeat(${n || 1},minmax(0,1fr))/minmax(0,1fr)` : `repeat(${Math.ceil(n / 2)},minmax(0,1fr))/repeat(2,minmax(0,1fr))`; } const each = box.clientHeight / Math.max(1, n < 3 ? n : Math.ceil(n / 2)), low = each < 118, tiny = each < 68; if (box.classList.contains('tiny') !== tiny) box.classList.toggle('tiny', tiny); if (box.classList.contains('low') !== low) box.classList.toggle('low', low);
-  rows(box, diskEls, n, `<div class="d"><span class="wt">${WAVE}</span><p class="a"><b></b><i></i></p><span class="hw"></span><p class="m"><b></b><i></i><em></em></p><p class="z"><i></i><em></em></p></div>`);
+  rows(box, diskEls, n, `<div class="d"><p class="a"><b></b><i></i></p><span class="hw"></span><span class="ub"><u></u></span><p class="m"><i></i><em></em></p></div>`);
   l.forEach((d, i) => {
-    const e = diskEls[i], us = d.vols.reduce((a, x) => a + x.used, 0), to = d.vols.reduce((a, x) => a + x.total, 0) || 1, f = us / to, lv = f >= .95 ? 'bad' : f >= .88 ? 'warn' : 'ok', [a, m, z] = $$('p', e), on = d.read >= 1 || d.write >= 1, raw = (HW().disks || []).find(x => x.n === d.n), nm = raw && raw.name || d.name || '';
+    const e = diskEls[i], us = d.vols.reduce((a, x) => a + x.used, 0), to = d.vols.reduce((a, x) => a + x.total, 0) || 1, f = us / to, lv = f >= .95 ? 'bad' : f >= .88 ? 'warn' : 'ok', [a, m] = $$('p', e), raw = (HW().disks || []).find(x => x.n === d.n), nm = raw && raw.name || d.name || '';
     if (n % 2 && n > 2 && i === n - 1) e.style.gridColumn = '1/-1'; else if (e.style.gridColumn) e.style.gridColumn = '';
-    text($('b', a), d.vols.map(x => x.l ? t('Drive {l}', { l: x.l }) : SH.sysDriveName()).join(' ')); text($('i', a), [kindOf(d), wire(d)].filter(Boolean).join(' · ')); text($('b', m), t('{x} free', { x: tb(to - us) })); text($('i', m), t('of {x}', { x: tb(to) })); text($('em', m), t('{n}% used', { n: Math.round(f * 100) }));
-    text($('i', z), d.read >= .1 || d.write >= .1 ? t('reads {a} · writes {b} MB/s', { a: mbs(d.read), b: mbs(d.write) }) : t('Idle')); text($('em', z), fastest(d)); const w = `translateY(${((1 - Math.min(1, f)) * 100).toFixed(1)}%)`; if (e._w !== w) { e._w = w; $('.wt', e).style.transform = w; } if (e.classList.contains('go') !== on) e.classList.toggle('go', on); const rw = d.read >= .1 || d.write >= .1; if (e.classList.contains('rw') !== rw) e.classList.toggle('rw', rw); if (e.dataset.lv !== lv) e.dataset.lv = lv; e.title = [nm, kindOf(d), wire(d)].filter(Boolean).join(' · ');
+    text($('b', a), d.vols.map(x => x.l ? t('Drive {l}', { l: x.l }) : SH.sysDriveName()).join(' ')); text($('i', a), tb(to)); put($('i', m), `<span>${t('In use')}</span> <b>${tb(us)}</b>`); put($('em', m), `<span>${t('Free')}</span> <b>${tb(to - us)}</b>`); const w = `scaleX(${Math.max(.01, Math.min(1, f)).toFixed(3)})`; if (e._w !== w) { e._w = w; $('u', e).style.transform = w; } if (e.dataset.lv !== lv) e.dataset.lv = lv;
+    /* the rest is there for whoever wants it, on the mouse */
+    e.title = [[nm, kindOf(d), wire(d)].filter(Boolean).join(' · '), [d.read >= .1 || d.write >= .1 ? t('reads {a} · writes {b} MB/s', { a: mbs(d.read), b: mbs(d.write) }) : '', fastest(d)].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
     if (eng && K0) { const b = K0.diskOf(nm); const sh = shape(d), h = $('.hw', e); if (h.dataset.s !== sh) h.dataset.s = sh; eng.part(h, engKind + sh + nm, { t: shape(d), o: { b, m: K0.short(nm, b).replace(/ \d{4}$/, ''), light: !!b && b.id === 'greatwall' } }); }
   });
 }
@@ -319,7 +319,7 @@ function mount(wrap, ctx) {
     <div class="nw-m" role="tablist">${l.map(m => `<div class="nw-g pan${m.k === sel ? ' on' : ''}" role="tab" tabindex="0" aria-selected="${m.k === sel}" data-k="${m.k}"><span class="nw-t">${m.n}<em></em></span><span class="${m.k === 'ram' ? 'hws' : 'hw'}"></span><span class="nw-v"><b>—</b><span class="nw-s"> </span></span><span class="nw-ft">${m.k === 'cpu' ? '<span class="nw-cores"></span>' : `<span class="nw-l">${t('The last minute')}<em></em></span><span class="nw-bars">${'<u></u>'.repeat(BARS)}</span><span class="nw-ln" aria-hidden="true"><svg viewBox="0 0 ${(200 * (PTS - 1) / (PTS - 2)).toFixed(2)} 44" preserveAspectRatio="none"><path class="f"/><path class="l"/></svg></span>`}</span></div>`).join('')}</div>
     <div class="nw-low"><div class="nw-list pan" data-k="${sel}"><h4><span class="nw-who">${K.find(m => m.k === sel).who}</span><em>${t('Bigger block, more in use')}</em><span class="nw-seg">${l.map(m => `<button data-k="${m.k}" class="${m.k === sel ? 'on' : ''}">${/^(zh|tw|ja|ko)$/.test(SH.i18n.lang) ? m.k === 'vram' ? t('VRAM') : m.n : m.k.toUpperCase()}</button>`).join('')}</span></h4><div class="nw-tm"></div><div class="nw-none">${t('Looking…')}</div><div class="nw-q" hidden></div></div>
       <div class="nw-fan pan"><h4 class="hf"><span>${t('Fans')}</span><em class="nw-fn"></em></h4><div class="nf"></div><h4 class="ht"><span>${t('Temperatures')}</span></h4><div class="nt"></div><button class="nw-ask" hidden></button></div>
-      <div class="nw-dsk pan"><h4><span>${t('Your disks')}</span><em>${t('The water level is the space in use')}</em></h4><div class="nd"></div></div></div>
+      <div class="nw-dsk pan"><h4><span>${t('Your disks')}</span></h4><div class="nd"></div></div></div>
     <div class="nw-strip pan"></div></div>`;
   root = wrap.firstChild; cards = $$('.nw-g', root).map(el => ({ el, m: K.find(x => x.k === el.dataset.k), b: $('.nw-v>b', el), s: $('.nw-s', el), md: $('.nw-t em', el), wd: $('.nw-l em', el), hw: $('.hw,.hws', el), cores: $('.nw-cores', el), bars: $$('.nw-bars u', el), h: [], pts: [], svg: $('.nw-ln svg', el), path: $('.nw-ln .l', el), fill: $('.nw-ln .f', el), first: true, wait: true }));
   for (const c of cards) {
@@ -327,20 +327,20 @@ function mount(wrap, ctx) {
     c.el.addEventListener('pointerenter', () => { clearTimeout(hotT); hotT = setTimeout(() => { mine = Date.now(); pick(c.m.k); }, 220); }); c.el.addEventListener('pointerleave', () => clearTimeout(hotT));
     c.el.addEventListener('focus', () => { mine = Date.now(); pick(c.m.k); }); c.el.addEventListener('click', () => { mine = Date.now(); pick(c.m.k); });
   }
-  root.addEventListener('pointermove', e => { if (eng && e.pointerType === 'mouse') { const n = performance.now(); if (n - lookAt > 30) { lookAt = n; eng.look(e.clientX, e.clientY); } } }, { passive: true }); root.addEventListener('pointerleave', () => { if (eng) eng.rest(); });
+  root.addEventListener('pointermove', e => { if (eng && e.pointerType === 'mouse') { lookXY = [e.clientX, e.clientY]; if (!lookAt) lookAt = setTimeout(() => { lookAt = 0; if (eng && lookXY) eng.look(...lookXY); }, 25); } }, { passive: true }); root.addEventListener('pointerleave', () => { lookXY = null; if (eng) eng.rest(); });
   root.addEventListener('click', e => { if (eng) { const c = e.target.closest('.nw-g,.nf .f,.nd .d'); if (c) $$('.hw', c).forEach((h, i) => { eng.swing(h, i * .06); eng.sweep(h); }); } const g = e.target.closest('.nw-strip [data-go]'); if (g) return SH.go(g.dataset.go, { tab: g.dataset.tab }); const ak = e.target.closest('.nw-ask'); if (ak) return ak.dataset.k === 'd' ? SH.cpuTemp.install() : SH.askAdminAlways && SH.askAdminAlways(); const h = e.target.closest('.nw-seg [data-k]'); if (h) { mine = Date.now(); return pick(h.dataset.k); } if (e.target.closest('[data-yes]')) return end(); if (e.target.closest('[data-no]')) return askOff(); const r = e.target.closest('[data-end]'); if (r) askEnd(r.closest('.tl')); });
   root.addEventListener('keydown', e => { if (e.key === 'Escape' && ask) { e.stopPropagation(); askOff(); } const i = cards.findIndex(c => c.el === document.activeElement); if (i >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { cards[(i + (e.key === 'ArrowRight' ? 1 : cards.length - 1)) % cards.length].el.focus(); e.preventDefault(); } });
   if (ro) ro.disconnect(); ro = new ResizeObserver(() => { if (!root) return; room(); fanKey = ''; readRest(); if (data && !ask) paint(true); }); for (const e of ['.nw-tm', '.nf', '.nw-v', '.nd']) ro.observe($(e, root));   /* another style or density moves things without a window resize */
-  const intro = !!(ctx && ctx.intro), show = intro && !shown && want() === '3d' && !still() && SH.hwShow; if (show) { shown = true; root.classList.add('hush'); }
+  const intro = !!(ctx && ctx.intro), show = intro && !shown && want() === '3d' && !still() && !state.lite && SH.hwShow; if (show) { shown = true; root.classList.add('hush'); }
   first3d = show ? () => SH.hwShow({ eng, root, cards, parts: P0, fans: () => fanEls, disks: () => diskEls, zh: zh(), esc, reveal: () => { if (root) root.classList.remove('hush'); }, done: () => { if (root) cards.forEach(runUp); } }) : partsIn;
   room(); off = T.on(readCards); build(); readCards(); poll(); if (show) setTimeout(() => { if (root && first3d) { first3d = null; root.classList.remove('hush'); enter(true); } }, 6000); else enter(intro);
 }
-let ro = null, shown = false, lookAt = 0;
+let ro = null, shown = false, lookAt = 0, lookXY = null;
 function unmount() { if (ro) ro.disconnect(); ro = null; clearTimeout(timer); clearTimeout(hotT); if (typeof off === 'function') off(); off = null; if (eng) eng.dispose(); eng = null; engKind = ''; root = null; cards = []; tiles = new Map(); delete document.documentElement.dataset.home; }
-const awake = () => { if (eng) { eng.still = still(); eng.play(state.view === 'home' && !document.hidden); } };
+const awake = () => { if (eng) { eng.still = still(); eng.calm = !!state.lite; eng.play(state.view === 'home' && !document.hidden); } };
 SH.on('view', d => { if (!root) return; awake(); if (d && d.to === 'home') { readCards(); poll(); } }); document.addEventListener('visibilitychange', () => { if (root) { awake(); if (!document.hidden) { readCards(); poll(); } } });
-SH.on('look', () => { if (root) { build(true); requestAnimationFrame(() => { if (root && data) paint(true); }); } }); SH.on('setting', ({ key }) => { if (root && (key === 'intensity' || key === 'homeGpu')) { awake(); build(); } });
+SH.on('power', () => { if (root) awake(); }); SH.on('look', () => { if (root) { build(true); requestAnimationFrame(() => { if (root && data) paint(true); }); } }); SH.on('setting', ({ key }) => { if (root && (key === 'intensity' || key === 'homeGpu')) { awake(); build(); } });
 /* a window behind others turns a little calmer */
 addEventListener('blur', () => { if (eng) eng.fps = 20; }); addEventListener('focus', () => { if (eng) eng.fps = 30; });
-SH.homeVariant({ id: 'now', heavy: true, name: t('Overview'), short: t('Overview'), desc: t('Is the PC busy, and which programs are using it.'), mount, unmount, rebuild() { made = ''; build(true); }, engine: () => eng, resize() { if (root) { room(); if (data) paint(true); readRest(); } }, onReturn() { awake(); readCards(); poll(); cards.forEach((c, i) => anim(c.el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { d: 420, delay: i * 45, e: EASE.out, settle: 'drop' })); } });
+SH.homeVariant({ id: 'now', heavy: true, name: t('Overview'), short: t('Overview'), desc: t('Is the PC busy, and which programs are using it.'), mount, unmount, rebuild() { made = ''; build(true); }, pc() { if (root) { build(); readCards(); readRest(); } }, engine: () => eng, resize() { if (root) { room(); if (data) paint(true); readRest(); } }, onReturn() { awake(); readCards(); poll(); cards.forEach((c, i) => anim(c.el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { d: 420, delay: i * 45, e: EASE.out, settle: 'drop' })); } });
 })();

@@ -31,9 +31,9 @@ const P = {
     const n = Math.max(1, Math.min(24, o.n || 6)), side = Math.ceil(n / 2), s = Math.min(24, 104 / side - 5), pos = rep(n, i => { const l = i % 2, k = i >> 1, c = l ? n >> 1 : side, y = 63 - (c - 1) * (s + 5) / 2 + k * (s + 5) - s / 2, x = l ? 118 : 10; return `<g class="vc">${box(x, y, 24, s, 2, 'cp')}<rect x="${x + 2}" y="${r1(y + 2)}" width="20" height="${r1(s - 4)}" class="lv" style="transform-origin:${x}px ${r1(y + s - 2)}px;transform:scaleY(0)"/>${s > 13 ? txt(o.each || '', x + 12, y + s / 2 + 2.600, 7, 20, 't in', 'middle') : ''}</g>`; });
     return [152, 126, box(3, 3, 146, 120, 6, 'pc') + box(44, 31, 64, 64, 4, 'lid') + box(54, 41, 44, 44, 2, 'hub') + txt(o.die || '', 76, 66, 8.500, 40, 't in b', 'middle') + pos];
   },
-  caseFan: o => [128, 128, box(4, 4, 120, 120, 14, 'bd') + `<g transform="translate(64 64)"><circle r="55" class="w"/>${blades(54, 9)}${hub(22, o)}</g>` + [[14, 14], [114, 14], [14, 114], [114, 114]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.600" class="ho"/>`).join('')],
-  gpuFan: o => [128, 128, box(4, 4, 120, 120, 14, 'bd') + `<g transform="translate(64 64)"><circle r="55" class="w ac"/>${blades(54, 11)}${hub(22, o)}</g>`],
-  pump: o => [128, 128, `<path class="tb" d="M46 40V20Q46 6 32 6M82 40V20q0-14 14-14"/><g transform="translate(64 76)"><circle r="48" class="bd"/><circle r="41" class="w ac"/><g class="rot">${rep(12, i => `<path class="bl" transform="rotate(${i * 30})" d="M25-3l13-5v7l-12 6z"/>`)}</g>${hub(21, o)}</g>`],
+  caseFan: o => [128, 128, box(4, 4, 120, 120, 14, 'bd') + `<g transform="translate(64 64)"><circle r="55" class="w"/>${blades(54, 9)}${hub(31, o)}</g>` + [[14, 14], [114, 14], [14, 114], [114, 114]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.600" class="ho"/>`).join('')],
+  gpuFan: o => [128, 128, box(4, 4, 120, 120, 14, 'bd') + `<g transform="translate(64 64)"><circle r="55" class="w ac"/>${blades(54, 11)}${hub(31, o)}</g>`],
+  pump: o => [128, 128, `<path class="tb" d="M46 40V20Q46 6 32 6M82 40V20q0-14 14-14"/><g transform="translate(64 76)"><circle r="48" class="bd"/><circle r="41" class="w ac"/><g class="rot">${rep(12, i => `<path class="bl" transform="rotate(${i * 30})" d="M25-3l13-5v7l-12 6z"/>`)}</g>${hub(27, o)}</g>`],
   nvme: o => [210, 66, box(4, 8, 202, 50, 3, 'pc') + rep(9, i => box(5, 12 + i * 4.800, 9, 3, .5, 'gd')) + box(22, 20, 20, 26, 2, 'cp') + box(50, 12, 146, 42, 2, 'bd') + brand(o.b, 60, 30, 13, 126, 'start', 't in b') + txt(o.m || '', 60, 45, 9, 128, 't in') + '<circle cx="206" cy="33" r="6" class="ho"/>'],
   sata: o => [150, 106, box(4, 4, 142, 98, 8, 'bd') + brand(o.b, 18, 46, 18, 114, 'start', 't in b') + txt(o.m || '', 18, 66, 10, 114, 't in') + box(18, 78, 30, 5, 2, 'gd')],
   hdd35: o => [128, 126, box(6, 3, 116, 120, 6, 'mt') + '<circle cx="64" cy="54" r="42" class="pl"/><circle cx="64" cy="54" r="13" class="hub"/>' + box(16, 66, 96, 44, 3, 'lb') + brand(o.b, 24, 85, 13, 80) + txt(o.m || '', 24, 101, 8.500, 82)],
@@ -57,6 +57,13 @@ export class Flat {
   /* the dots around the chip: as many lit as the processor is busy; it reddens as it heats up */
   load(el, f, t) { const i = this.m.get(el); if (!i) return; i.ld = [f, t]; const n = Math.round((f || 0) * i.dots.length); if (i.n !== n) { i.n = n; i.dots.forEach((e, k) => e.classList.toggle('on', (k * 17) % i.dots.length < n)); } const h = t >= 88 ? '2' : t >= 78 ? '1' : '0'; if (i.c.dataset.hot !== h) i.c.dataset.hot = h; }
   sweep() { }
+  swing(el) { const i = this.m.get(el); if (i && !this.still) i.c.animate([{ transform: 'none' }, { transform: 'perspective(420px) rotateY(20deg)' }, { transform: 'perspective(420px) rotateY(-10deg)' }, { transform: 'none' }], { duration: 900, easing: 'ease-out' }); }
+  /* the drawing of the card under the mouse turns a little towards it */
+  look(x, y) {
+    if (this.still) return; const c = v => Math.max(-1, Math.min(1, v));
+    for (const i of this.m.values()) { const b = (i.card || (i.card = i.el.closest('.nw-g,.f,.d') || i.el)).getBoundingClientRect(), dx = (x - b.left - b.width / 2) / (b.width || 1) * 2, dy = (y - b.top - b.height / 2) / (b.height || 1) * 2, near = Math.abs(dx) < 1 && Math.abs(dy) < 1, s = near ? `perspective(420px) rotateY(${(c(dx) * 22).toFixed(1)}deg) rotateX(${(c(dy) * -13).toFixed(1)}deg)` : ''; if (i.tf !== s) { i.tf = s; i.c.style.transform = s; } }
+  }
+  rest() { for (const i of this.m.values()) { i.tf = ''; i.c.style.transform = ''; } }
   enter(el, delay = 0) { const i = this.m.get(el); if (i && !this.still) i.c.animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: delay * 1000, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }); }
   has(el) { return this.m.has(el); }
   play(on) { this.on = on; for (const i of this.m.values()) if (i.rpm) this.speed(i.el, i.rpm); }

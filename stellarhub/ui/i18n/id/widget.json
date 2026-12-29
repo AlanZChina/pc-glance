@@ -70,5 +70,13 @@
   "PROCESSOR": "PROSESOR",
   "GRAPHICS": "GRAFIS",
   "Total ({u})": "Total ({u})",
-  "Today <b>{n}</b> kWh": "Hari ini <b>{n}</b> kWh"
+  "Today <b>{n}</b> kWh": "Hari ini <b>{n}</b> kWh",
+  "Electricity": "Listrik",
+  "Processor and graphics card": "Prosesor dan kartu grafis",
+  "Total": "Total",
+  "The stand": "Dudukan",
+  "The chips": "Chip",
+  "Twin fans": "Kipas ganda",
+  "Small tower": "Tower kecil",
+  "Electricity per day at this rate (processor + graphics card). Click for the last seven days": "Pemakaian listrik per hari dengan laju saat ini (prosesor + kartu grafis). Klik untuk melihat tujuh hari terakhir"
 }

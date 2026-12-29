@@ -397,7 +397,7 @@ async function refreshPC(force) {
       const chip = $('.stage-head .chip', home); if (chip) chip.textContent = PC.components.length;
       const box = $('.vit-list', home); if (box) { const vit = vitals(); box.innerHTML = vitHTML(vit); bindRows(vit); readVitals(); }
       const id = current && current.id;
-      if (id && state.view === 'home') { try { current.unmount && current.unmount(); } catch (e) { console.error(e); } if (currentWrap) currentWrap.remove(); current = null; currentWrap = null; mountVariant(id, false); }
+      if (id && current.pc) current.pc(); /* only the parts that changed */ else if (id && state.view === 'home') { try { current.unmount && current.unmount(); } catch (e) { console.error(e); } if (currentWrap) currentWrap.remove(); current = null; currentWrap = null; mountVariant(id, false); }
     }
   } catch (e) { /* the old data stays; try again later */ }
   finally { pcBusy = false; }

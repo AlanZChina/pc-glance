@@ -54,22 +54,19 @@ const miles = {
 const kwh = wh => { const x = wh / 1000; return x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2); };
 
 /* ---- one panel at a time over the skin: the daily board, the skin picker ---- */
-let unit = store.get('eng.unit', 'km');
 const panel = {
   el: null, k: '',
   open(k) { const same = this.k === k; this.close(); if (same) return; tops.out(true); if (k === 'pick') { side.open(); return; } this.k = k; this.el = document.createElement('div'); this.el.className = 'rank P-' + k; document.getElementById('w').append(this.el); this.draw(); },
   close() { side.close(); if (this.el) this.el.remove(); this.el = null; this.k = ''; },
   draw() { if (this.k === 'board') this.board(); },
+  /* electricity: today, a bar for each of the last seven days, and the total so far */
   board() {
-    const ks = Object.keys(miles.days).sort().reverse(), sum = k => miles.days[k][0] + miles.days[k][1], top = ks.slice().sort((a, b) => sum(b) - sum(a)), today = dayKey(new Date());
-    const u = unit === 'km' ? L('公里', 'km') : L('度电', 'kWh'), row = (n, a, m, c) => `<tr class="${c}"><td>${m}</td><td>${n}</td><td>${kwh(a[0])}</td><td>${kwh(a[1])}</td><td><b>${kwh(a[0] + a[1])}</b></td></tr>`;
-    const day = k => k === today ? L('今天', 'Today') : zh() ? `${+k.slice(5, 7)}月${+k.slice(8)}日` : k.slice(5), all = ks.reduce((t, k) => [t[0] + miles.days[k][0], t[1] + miles.days[k][1]], [0, 0]);
-    const y = this.el.querySelector('.rl'), keep = y ? y.scrollTop : 0;
-    this.el.innerHTML = `<div class="rh"><b>${L('积分榜', 'Daily board')}</b><span>${L('1 度电 = 1 公里 = 1 分', '1 kWh = 1 km = 1 point')}</span><button data-u>${unit === 'km' ? L('看度电', 'Show kWh') : L('看公里', 'Show km')}</button><button data-x>${L('关', 'Close')}</button></div>
-      <div class="rl"><table><thead><tr><th>${L('名次', 'Rank')}</th><th>${L('日期', 'Day')}</th><th>CPU</th><th>GPU</th><th>${zh() ? `合计（${u}）` : SH.t('Total ({u})', { u })}</th></tr></thead><tbody>${ks.map(k => row(day(k), miles.days[k], top.indexOf(k) + 1, k === today ? 'now' : '')).join('')}</tbody><tfoot>${row(zh() ? `${ks.length} 天总共` : SH.t('{n} days', { n: ks.length }), all, '', 'all')}</tfoot></table></div>`;
-    this.el.querySelector('.rl').scrollTop = keep;
-    this.el.querySelector('[data-u]').onclick = () => { unit = unit === 'km' ? 'kwh' : 'km'; store.set('eng.unit', unit); this.draw(); };
-    this.el.querySelector('[data-x]').onclick = () => this.close();
+    const at = n => { const x = new Date(); x.setDate(x.getDate() - n); return x; }, sum = k => { const a = miles.days[k]; return a ? a[0] + a[1] : 0; }, week = [6, 5, 4, 3, 2, 1, 0].map(n => { const x = at(n); return { v: sum(dayKey(x)), n: n ? new Intl.DateTimeFormat(document.documentElement.lang || 'en', { weekday: 'short' }).format(x) : L('今天', 'Today') }; });
+    const max = Math.max(1, ...week.map(x => x.v)), all = Object.keys(miles.days).reduce((a, k) => a + sum(k), 0), u = L('度', 'kWh');
+    this.el.innerHTML = `<div class="rh"><b>${L('用电', 'Electricity')}</b><span>${L('处理器加显卡', 'Processor and graphics card')}</span><button data-x aria-label="${L('关', 'Close')}"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+      <div class="kb">${week.map((x, i) => `<div class="${i === 6 ? 'now' : ''}"><small>${kwh(x.v)}</small><p><u style="height:${Math.max(3, x.v / max * 100).toFixed(1)}%"></u></p><i>${x.n}</i></div>`).join('')}</div>
+      <div class="kt"><span>${L('今天', 'Today')} <b>${kwh(week[6].v)}</b> ${u}</span><span>${L('累计', 'Total')} <b>${kwh(all)}</b> ${u}</span></div>`;
+    this.el.onclick = () => this.close();
   },
 };
 
@@ -158,7 +155,7 @@ const tops = {
 
 /* ---- skins ---- */
 /* the four shelves of the skin list, and the order in them; a skin that is on none of them goes to the first */
-const SHELF = [[['立体', '3D'], ['chips', 'twin', 'tanks', 'shelf', 'tower']], [['简约', 'Simple'], ['water', 'moon', 'batt', 'flip', 'light', 'dark', 'bare']], [['可爱', 'Cute'], ['duo', 'boba', 'flower', 'cute', 'toon']], [['硬朗', 'Bold'], ['engine', 'steel', 'race']], [['复古', 'Retro'], ['lcd', 'pixel', 'west', 'ink', 'batik']]];
+const SHELF = [[['立体', '3D'], ['shelf', 'chips', 'twin', 'tower']], [['简约', 'Simple'], ['water', 'moon', 'batt', 'flip', 'light', 'dark', 'bare']], [['可爱', 'Cute'], ['duo', 'boba', 'flower', 'cute', 'toon']], [['硬朗', 'Bold'], ['engine', 'steel', 'race']], [['复古', 'Retro'], ['lcd', 'pixel', 'west', 'ink', 'batik']]];
 const shelf = s => { const i = SHELF.findIndex(g => g[1].includes(s.id)); return i < 0 ? 1 : i; }, onShelf = i => list.filter(s => shelf(s) === i).sort((a, b) => SHELF[i][1].indexOf(a.id) - SHELF[i][1].indexOf(b.id));
 const list = []; let cur = null, root = null, extra = [], raf = 0, last = 0, on = false;
 /* highest processor watts seen on this PC: the full scale for its gauge (no tool reports the limit) */
@@ -184,10 +181,10 @@ const NET = 40;
 const SHORT = { down: ['↓', '↓'], up: ['↑', '↑'], ping: ['延迟', 'Ping'], disk: ['硬盘', 'Disk'] };
 const ctx = {
   L, DRAG, get more() { return extra.map(x => `<span class="m ${DRAG}" data-k="${x.k}" title="${esc(x.full)}"><i>${SHORT[x.k] ? L(...SHORT[x.k]) : x.n}</i><b>–</b></span>`).join(''); },
-  odo: c => `<button class="${c}" data-odo title="${L('照现在这样，CPU 加显卡一天用多少度电。点开看每天的积分榜', 'Electricity per day at this rate (processor + graphics card). Click for the daily board')}"><span class="sp"><b>—</b><i>${L('度/天', 'kWh/day')}</i></span><span class="pt"></span></button>`,
+  odo: c => `<button class="${c}" data-odo title="${L('照现在这样，处理器加显卡一天用多少度电。点开看最近七天', 'Electricity per day at this rate (processor + graphics card). Click for the last seven days')}"><span class="sp"><b>—</b><i>${L('度/天', 'kWh/day')}</i></span><span class="pt"></span></button>`,
 };
 /* never chosen: the skin that goes with the look */
-const pickId = conf => { const c = conf || SH.state.settings, l = c.uiLook || 'simple', id = c.widgetSkin || (l === 'simple' || l === 'real' ? (document.documentElement.dataset.mode === 'light' ? 'light' : 'dark') : l); return list.find(s => s.id === id) || list[0]; };
+const pickId = conf => { const c = conf || SH.state.settings, l = c.uiLook || 'simple', id = c.widgetSkin || (l === 'simple' || l === 'real' ? (document.documentElement.dataset.mode === 'light' ? 'light' : 'dark') : l); return list.find(s => s.id === id) || list.find(s => s.id === (id === 'tanks' ? 'shelf' : '')) || list[0]; };
 let nap = 0;
 function loop(now) {
   if (!on) return; const gap = 1000 / (cur.fps || 30) - (now - last); clearTimeout(nap);
