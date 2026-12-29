@@ -335,7 +335,9 @@ function mount(wrap, ctx) {
   /* until the parts are known the page says so; it is never just empty */
   if (show) { shown = true; root.classList.add('hush'); hold = document.createElement('div'); hold.className = 'nw-show'; hold.innerHTML = `<div class="nwc mid"><b>${t('Checking the system…')}</b></div>`; root.append(hold); }
   const go = () => { if (hold) hold.remove(); hold = null; };
-  first3d = show ? () => (go(), SH.hwShow({ eng, root, cards, parts: P0, fans: () => fanEls, disks: () => diskEls, zh: zh(), esc, reveal: () => { if (root) root.classList.remove('hush'); }, done: () => { if (root) cards.forEach(runUp); } })) : partsIn;
+  /* the disks are told a moment later than the rest: the show waits for them (2 s at most), so all of them are in it */
+  const disksIn = async () => { for (let k = 0; k < 40 && root && !((SH.tele.v.disks || []).length); k++) await new Promise(r => setTimeout(r, 50)); /* and for the window to be seen: behind another one nothing is drawn, the show would play to nobody */ for (let n = 0; n < 3 && root; n++) await new Promise(r => requestAnimationFrame(r)); if (root) readCards(); };
+  first3d = show ? () => disksIn().then(() => root && (go(), SH.hwShow({ eng, root, cards, parts: P0, fans: () => fanEls, disks: () => diskEls, zh: zh(), esc, reveal: () => { if (root) root.classList.remove('hush'); }, done: () => { if (root) cards.forEach(runUp); } }))) : partsIn;
   room(); off = T.on(readCards); build(); readCards(); poll(); if (show) setTimeout(() => { if (root && first3d) { first3d = null; go(); root.classList.remove('hush'); enter(true); } }, 15000); else enter(intro);
 }
 let ro = null, shown = false, lookAt = 0, lookXY = null;

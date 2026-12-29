@@ -421,6 +421,10 @@ export class Cells {
   /* 开场：画布先借给大舞台，按大尺寸画；演完还回自己的格子 */
   lend(el, box, w, h) { const i = this.m.get(el); if (!i) return null; i.fix = [w, h]; this.quick = true; box.append(i.c); this.pack = true; this.wake(); return i.c; }
   back(el) { const i = this.m.get(el); if (!i || !i.fix) return; i.fix = null; this.quick = false; i.c.style.cssText = ''; el.append(i.c); this.pack = true; this.wake(); if (i.next) this.set(el, ...i.next); }
+  /* draw at once, before the page is shown again: a canvas that changed its size never shows the old picture stretched */
+  flush() { let n = 0; do { cancelAnimationFrame(this.id); this.id = 0; this.last = performance.now() - 30; this.tick(performance.now()); } while (this.q.length && ++n < 40); }
+  /* how large the part itself is drawn in a room of w x h (pixels per unit) */
+  unit(el, w, h) { const i = this.m.get(el); return i && i.ready ? Math.min(h / i.size.y, w / i.size.x) / i.pad : 0; }
   drop(el) { const i = this.m.get(el); if (!i) return; this.m.delete(el); this.q = this.q.filter(x => x !== i); this.ro.unobserve(el); el.removeEventListener('pointerenter', i.go); i.c.remove(); if (i.s) free(i.s); this.pack = true; }
   speed(el, list) { const i = this.m.get(el); if (!i) return; i.rpm = list; if (i.spin) { i.spin.forEach((s, n) => { s.rpm = list[n] ?? list[0] ?? 0; }); this.wake(); } }
   say(el, t) { const i = this.m.get(el); if (!i) return; i.txt = t; if (i.ready && i.model.userData.say && i.model.userData.say(t)) { i.dirty = true; this.wake(); } }
@@ -455,7 +459,7 @@ export class Cells {
   tick(now) {
     this.id = 0; if (this.dead || !this.on) return; if (document.hidden) { this.last = 0; setTimeout(() => this.wake(), 700); return; }
     /* pictures at even distances: counted in screen refreshes, a timer would come early or late (that is what stutter is) */
-    if (1000 / this.fps - (now - this.last) > 5) return this.wake(); const dt = this.last ? Math.min(.1, (now - this.last) / 1000) : .016; this.last = now;
+    if (1000 / (this.quick ? 60 : this.fps) - (now - this.last) > 5) return this.wake(); const dt = this.last ? Math.min(.1, (now - this.last) / 1000) : .016; this.last = now;
     if (this.q.length) { const i = this.q.shift(); if (this.m.get(i.el) === i) this.build(i); } if (this.pack) this.layout(); let more = this.q.length > 0; const l = [], off = this.still; this.time = (this.time || 0) + dt;
     for (const i of this.m.values()) {
       if (!i.ready || !(i.w > 1 && i.h > 1)) continue; let go = i.dirty; i.dirty = false;

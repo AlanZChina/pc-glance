@@ -6,7 +6,7 @@
 const { $, $$, esc, ic } = SH;
 const t = SH.t, ENG = 'hangar', LANG = SH.i18n.lang;
 SH.icons.add({ star: '<path d="m12 3.6 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.8 1-5.9L3.500 9.800l5.900-.8z"/>' });
-const CATS = [['', 'All'], ['phone', 'Phone and files'], ['media', 'Video and pictures'], ['office', 'Documents'], ['desk', 'Desktop tools'], ['sys', 'System']];
+const CATS = [['', 'All'], ['phone', 'Phone and files'], ['media', 'Video and pictures'], ['office', 'Documents'], ['desk', 'Desktop tools'], ['sys', 'System'], ['fun', 'Fun']];
 let REAL = false, items = [], date = '', cat = '', box = null, inst = new Set(), icons = {}, scanned = false, tail = Promise.resolve();
 const st = new Map();   /* id -> { s: wait | down | inst | fail, p, msg, note, job } */
 const line = a => LANG === 'zh' ? a.zh : LANG === 'id' ? a.ind : t(a.en);
@@ -36,7 +36,7 @@ function paint(a) {
   c.style.setProperty('--p', s && s.s === 'inst' ? 1 : s && s.s === 'down' ? s.p || 0 : 0);
   c.classList.toggle('busy', !!s && s.s !== 'fail' && !inst.has(a.id));
 }
-const HUE = { phone: 'a', media: 'b', office: 'c', desk: 'd', sys: 'e' };
+const HUE = { phone: 'a', media: 'b', office: 'c', desk: 'd', sys: 'e', fun: 'f' };
 function icon(a) { return icons[a.id] ? `<img src="${icons[a.id]}" alt="">` : `<i data-h="${HUE[a.cat] || 'a'}">${esc(a.name[0].toUpperCase())}</i>`; }
 const card = a => `<article class="rc-c" data-id="${esc(a.id)}"><span class="rc-i">${icon(a)}</span><div class="rc-n"><b>${esc(a.name)}</b><p></p><button data-web title="${t('Open its GitHub page')}">${ic('star')}${stars(a.stars)}<span>GitHub</span></button></div><div class="rc-a"></div></article>`;
 /* "All" is laid out by kind, each with its own heading; a chosen kind is one grid */

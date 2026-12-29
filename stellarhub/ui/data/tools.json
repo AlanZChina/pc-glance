@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25",
+ "updated": "2026-12-29",
  "items": [
   {
    "id": "LocalSend.LocalSend",
@@ -324,6 +324,270 @@
    "ind": "Buku kata sandi terenkripsi, tersimpan di PC sendiri.",
    "stars": 30848,
    "pushed": "2026-12-23"
+  },
+  {
+   "id": "VideoLAN.VLC",
+   "name": "VLC",
+   "repo": "videolan/vlc",
+   "cat": "media",
+   "zh": "几乎什么视频都能放，不用另装解码器。",
+   "en": "Plays almost any video, no extra codecs needed.",
+   "ind": "Memutar hampir semua video, tanpa codec tambahan.",
+   "stars": 20999,
+   "pushed": "2026-12-28"
+  },
+  {
+   "id": "Ruben2776.PicView",
+   "name": "PicView",
+   "repo": "Ruben2776/PicView",
+   "cat": "media",
+   "zh": "看图片，打开快，界面干净，还能批量改大小。",
+   "en": "A quick, clean picture viewer that can also resize many pictures at once.",
+   "ind": "Penampil gambar yang cepat dan bersih, bisa ubah ukuran banyak gambar sekaligus.",
+   "stars": 4054,
+   "pushed": "2026-12-28"
+  },
+  {
+   "id": "NickeManarin.ScreenToGif",
+   "name": "ScreenToGif",
+   "repo": "NickeManarin/ScreenToGif",
+   "cat": "media",
+   "zh": "录一块屏幕，直接存成 GIF 动图。",
+   "en": "Record part of the screen and save it as a GIF.",
+   "ind": "Rekam sebagian layar dan simpan sebagai GIF.",
+   "stars": 28137,
+   "pushed": "2026-12-28"
+  },
+  {
+   "id": "Webadderall.Recordly",
+   "name": "Recordly",
+   "repo": "webadderallorg/Recordly",
+   "cat": "media",
+   "zh": "录屏做演示视频，自动放大重点，不用会剪辑。",
+   "en": "Record demo videos that zoom in by themselves, no editing skills needed.",
+   "ind": "Rekam video demo dengan zoom otomatis, tanpa perlu bisa mengedit.",
+   "stars": 38999,
+   "pushed": "2026-12-29"
+  },
+  {
+   "id": "KDE.Krita",
+   "name": "Krita",
+   "repo": "KDE/krita",
+   "cat": "media",
+   "zh": "专业画画软件，支持手写笔。",
+   "en": "A full painting app, made for drawing with a pen.",
+   "ind": "Aplikasi melukis lengkap, cocok untuk pena digital.",
+   "stars": 11092,
+   "pushed": "2026-12-29"
+  },
+  {
+   "id": "GIMP.GIMP.3",
+   "name": "GIMP",
+   "repo": "GNOME/gimp",
+   "cat": "media",
+   "zh": "修图、抠图、做图片，功能很全。",
+   "en": "Edit photos, cut out backgrounds and make graphics.",
+   "ind": "Edit foto, hapus latar belakang, dan buat gambar.",
+   "stars": 6696,
+   "pushed": "2026-12-28"
+  },
+  {
+   "id": "darktable.darktable",
+   "name": "darktable",
+   "repo": "darktable-org/darktable",
+   "cat": "media",
+   "zh": "整理和冲洗相机拍的 RAW 照片。",
+   "en": "Sort and develop RAW photos from your camera.",
+   "ind": "Atur dan olah foto RAW dari kamera Anda.",
+   "stars": 13870,
+   "pushed": "2026-12-29"
+  },
+  {
+   "id": "KDE.Kdenlive",
+   "name": "Kdenlive",
+   "repo": "KDE/kdenlive",
+   "cat": "media",
+   "zh": "剪视频，多条轨道，不加水印。",
+   "en": "A video editor with many tracks and no watermark.",
+   "ind": "Editor video dengan banyak trek, tanpa watermark.",
+   "stars": 6434,
+   "pushed": "2026-12-29"
+  },
+  {
+   "id": "BlenderFoundation.Blender",
+   "name": "Blender",
+   "repo": "blender/blender",
+   "cat": "media",
+   "zh": "做 3D 模型和动画，电影级别的工具。",
+   "en": "Make 3D models and animation with film-grade tools.",
+   "ind": "Buat model 3D dan animasi dengan alat sekelas film.",
+   "stars": 24540,
+   "pushed": "2026-12-28"
+  },
+  {
+   "id": "calibre.calibre",
+   "name": "calibre",
+   "repo": "kovidgoyal/calibre",
+   "cat": "office",
+   "zh": "管理电子书，转换格式，传到阅读器。",
+   "en": "Manage e-books, convert them and send them to your reader.",
+   "ind": "Kelola e-book, ubah formatnya, dan kirim ke e-reader.",
+   "stars": 26899,
+   "pushed": "2026-12-29"
+  },
+  {
+   "id": "chrox.Readest",
+   "name": "Readest",
+   "repo": "readest/readest",
+   "cat": "office",
+   "zh": "看电子书，排版漂亮，能做笔记划线。",
+   "en": "A good-looking e-book reader with notes and highlights.",
+   "ind": "Pembaca e-book yang rapi, dengan catatan dan sorotan.",
+   "stars": 27893,
+   "pushed": "2026-12-29"
+  },
+  {
+   "id": "Joplin.Joplin",
+   "name": "Joplin",
+   "repo": "laurent22/joplin",
+   "cat": "office",
+   "zh": "记笔记和待办，电脑手机能同步。",
+   "en": "Notes and to-do lists that sync between PC and phone.",
+   "ind": "Catatan dan daftar tugas yang sinkron antara PC dan HP.",
+   "stars": 57870,
+   "pushed": "2026-12-29"
+  },
+  {
+   "id": "Notepad++.Notepad++",
+   "name": "Notepad++",
+   "repo": "notepad-plus-plus/notepad-plus-plus",
+   "cat": "office",
+   "zh": "加强版记事本，开大文件也快。",
+   "en": "A stronger Notepad that opens large files quickly.",
+   "ind": "Notepad yang lebih canggih, cepat membuka file besar.",
+   "stars": 30291,
+   "pushed": "2026-12-28"
+  },
+  {
+   "id": "WinMerge.WinMerge",
+   "name": "WinMerge",
+   "repo": "WinMerge/winmerge",
+   "cat": "office",
+   "zh": "对比两个文件或文件夹，哪里不同一眼看到。",
+   "en": "Compare two files or folders and see every difference.",
+   "ind": "Bandingkan dua file atau folder dan lihat semua bedanya.",
+   "stars": 9560,
+   "pushed": "2026-12-28"
+  },
+  {
+   "id": "FilesCommunity.Files",
+   "name": "Files",
+   "repo": "files-community/Files",
+   "cat": "desk",
+   "zh": "更好看的文件管理器，有标签页和双栏。",
+   "en": "A better-looking file manager with tabs and two panes.",
+   "ind": "Pengelola file yang lebih menarik, dengan tab dan dua panel.",
+   "stars": 47602,
+   "pushed": "2026-12-29"
+  },
+  {
+   "id": "Rainmeter.Rainmeter",
+   "name": "Rainmeter",
+   "repo": "rainmeter/rainmeter",
+   "cat": "desk",
+   "zh": "给桌面换皮肤：时钟、天气、音乐，随你摆。",
+   "en": "Dress up your desktop with clocks, weather and music skins.",
+   "ind": "Hias desktop dengan skin jam, cuaca, dan musik.",
+   "stars": 6290,
+   "pushed": "2026-12-28"
+  },
+  {
+   "id": "CharlesMilette.TranslucentTB",
+   "name": "TranslucentTB",
+   "repo": "TranslucentTB/TranslucentTB",
+   "cat": "desk",
+   "zh": "让任务栏变透明。",
+   "en": "Make the taskbar see-through.",
+   "ind": "Buat taskbar menjadi transparan.",
+   "stars": 21323,
+   "pushed": "2026-12-10"
+  },
+  {
+   "id": "Stretchly.Stretchly",
+   "name": "Stretchly",
+   "repo": "hovancik/stretchly",
+   "cat": "desk",
+   "zh": "到点提醒你休息一下，动一动。",
+   "en": "Reminds you to take a break and stretch.",
+   "ind": "Mengingatkan Anda untuk istirahat dan meregangkan badan.",
+   "stars": 6721,
+   "pushed": "2026-12-24"
+  },
+  {
+   "id": "WinDirStat.WinDirStat",
+   "name": "WinDirStat",
+   "repo": "windirstat/windirstat",
+   "cat": "sys",
+   "zh": "用色块图看清是什么占满了硬盘。",
+   "en": "Shows what fills your disk as a map of coloured blocks.",
+   "ind": "Menampilkan apa yang memenuhi disk dalam peta kotak berwarna.",
+   "stars": 4937,
+   "pushed": "2026-12-27"
+  },
+  {
+   "id": "Klocman.BulkCrapUninstaller",
+   "name": "Bulk Crap Uninstaller",
+   "repo": "BCUninstaller/Bulk-Crap-Uninstaller",
+   "cat": "sys",
+   "zh": "一次卸载很多软件，顺便清掉残留。",
+   "en": "Uninstall many programs at once and clear what they leave behind.",
+   "ind": "Hapus banyak program sekaligus beserta sisanya.",
+   "stars": 23761,
+   "pushed": "2026-09-07"
+  },
+  {
+   "id": "Stellarium.Stellarium",
+   "name": "Stellarium",
+   "repo": "Stellarium/stellarium",
+   "cat": "fun",
+   "zh": "在电脑上看星空，星座行星都能认。",
+   "en": "A planetarium on your PC: find stars, planets and constellations.",
+   "ind": "Planetarium di PC: temukan bintang, planet, dan rasi bintang.",
+   "stars": 10287,
+   "pushed": "2026-12-29"
+  },
+  {
+   "id": "Playnite.Playnite",
+   "name": "Playnite",
+   "repo": "JosefNemec/Playnite",
+   "cat": "fun",
+   "zh": "把 Steam、Epic 等平台的游戏放进一个库里。",
+   "en": "Puts your games from Steam, Epic and others in one library.",
+   "ind": "Menyatukan game dari Steam, Epic, dan lainnya dalam satu pustaka.",
+   "stars": 14861,
+   "pushed": "2026-12-24"
+  },
+  {
+   "id": "Musescore.Musescore",
+   "name": "MuseScore",
+   "repo": "musescore/MuseScore",
+   "cat": "fun",
+   "zh": "写乐谱，写完直接播放听。",
+   "en": "Write sheet music and hear it played back.",
+   "ind": "Tulis partitur musik dan dengarkan hasilnya.",
+   "stars": 15711,
+   "pushed": "2026-12-28"
+  },
+  {
+   "id": "Jan.Jan",
+   "name": "Jan",
+   "repo": "janhq/jan",
+   "cat": "fun",
+   "zh": "在自己电脑上跑 AI 聊天，不联网也能用。",
+   "en": "Chat with AI models on your own PC, even offline.",
+   "ind": "Ngobrol dengan model AI di PC sendiri, bahkan saat offline.",
+   "stars": 46941,
+   "pushed": "2026-12-28"
   }
  ]
 }
