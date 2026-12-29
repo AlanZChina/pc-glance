@@ -164,7 +164,7 @@ const TRIG = [
   ['Performance and temperature', [
     { k: 'temp', t: tr('High temperature'), ic: 'temp', p: { sensor: { type: 'select', def: 'gpu', opts: [['cpu', tr('Processor')], ['gpu', tr('Graphics card')]] }, deg: num(85, 60, 100, '°C', tr('above')), min: num(3, 1, 30, 'min', tr('for')) },
       say: p => p.sensor === 'cpu' ? tr('if the processor goes above {deg} °C for {min} min', { deg: p.deg, min: p.min }) : tr('if the graphics card goes above {deg} °C for {min} min', { deg: p.deg, min: p.min }) },
-    { k: 'ram', t: tr('Memory almost full'), ic: 'ram', p: { pct: num(90, 50, 98, '%', tr('Above')), min: num(2, 1, 30, 'min', tr('for')) }, say: p => tr('if memory use goes above {pct}% for {min} min', { pct: p.pct, min: p.min }) },
+    { k: 'ram', t: tr('Memory is almost full'), ic: 'ram', p: { pct: num(90, 50, 98, '%', tr('Above')), min: num(2, 1, 30, 'min', tr('for')) }, say: p => tr('if memory use goes above {pct}% for {min} min', { pct: p.pct, min: p.min }) },
   ]],
 ];
 const COND = [
@@ -241,7 +241,7 @@ const ACT = [
       say: p => p.cmd ? tr('run “{cmd}”', { cmd: p.cmd.length > 30 ? p.cmd.slice(0, 30) + '…' : p.cmd }) : tr('run a command') },
   ]],
   ['StellarHub and notifications', [
-    { k: 'widget', t: tr('Open or close the widget'), ic: 'monitor', mod: 'StellarHub', est: 1, p: { st: { type: 'select', def: 'open', opts: [['open', tr('Open it')], ['close', tr('Close it')]] } }, say: p => p.st === 'open' ? tr('open the widget') : tr('close the widget') },
+    { k: 'widget', t: tr('Open or close the widget'), ic: 'monitor', mod: 'StellarHub', est: 1, p: { st: { type: 'select', def: 'open', opts: [['open', tr('Open it')], ['close', tr('Close')]] } }, say: p => p.st === 'open' ? tr('open the widget') : tr('close the widget') },
     { k: 'mute', t: tr('Mute notifications'), ic: 'bell', mod: 'Windows', est: 1, p: { min: num(60, 5, 480, 'min', tr('For'), 5) }, say: p => tr('mute notifications for {min} min', { min: p.min }) },
   ]],
   ['Control and power', [

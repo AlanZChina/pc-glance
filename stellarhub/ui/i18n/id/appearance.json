@@ -1,0 +1,19 @@
+{
+  "Mode": "Mode",
+  "Match Windows": "Ikuti Windows",
+  "Light": "Terang",
+  "Dark": "Gelap",
+  "Match Windows follows the light or dark setting in Windows, and changes with it.": "Ikuti Windows memakai pengaturan terang atau gelap di Windows dan ikut berubah.",
+  "In light mode, colors are drawn a little deeper so text stays easy to read.": "Dalam mode terang, warna dibuat sedikit lebih pekat agar teks tetap mudah dibaca.",
+  "Constellations": "Rasi bintang",
+  "Light mode uses a calm daylight sky. The moving stars come back in dark mode.": "Mode terang memakai langit siang yang tenang. Bintang yang bergerak muncul lagi di mode gelap.",
+  "Switch to light mode": "Beralih ke mode terang",
+  "Switch to dark mode": "Beralih ke mode gelap",
+  "Match the light or dark setting of Windows": "Ikuti pengaturan terang atau gelap Windows",
+  "Star chart": "Peta bintang",
+  "Dawn": "Fajar",
+  "Zenith": "Zenit",
+  "Each theme has a light and a dark version. In light mode they are {a}, {b} and {c}.": "Setiap tema punya versi terang dan gelap. Dalam mode terang, temanya adalah {a}, {b}, dan {c}.",
+  "Each theme has a light and a dark version. In dark mode they are {a}, {b} and {c}.": "Setiap tema punya versi terang dan gelap. Dalam mode gelap, temanya adalah {a}, {b}, dan {c}.",
+  "Star figures and chart lines drawn behind the panels.": "Gambar rasi dan garis peta bintang di belakang panel."
+}

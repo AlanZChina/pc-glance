@@ -96,6 +96,35 @@ def show_topmost(form, x, y, w, h, hand_foreground_from=None):
     u.SetForegroundWindow(ctypes.c_void_p(hwnd))
 
 
+def show_quietly(form, x, y, w, h):
+    """The same without taking the focus: the panel that comes up while the mouse rests on the tray icon."""
+    u = ctypes.windll.user32
+    u.SetWindowPos(ctypes.c_void_p(form.Handle.ToInt32()), ctypes.c_void_p(-1), x, y, w, h, 0x0050)  # NOACTIVATE, SHOWWINDOW
+
+
+def cursor_pos():
+    import ctypes.wintypes as wt
+    pt = wt.POINT()
+    ctypes.windll.user32.GetCursorPos(ctypes.byref(pt))
+    return pt.x, pt.y
+
+
+def above_icon_window(x, y, h, gap=8):
+    """The panel's top when the icon sits in the pop-up of hidden icons: above that pop-up, so it stays usable. The
+    taskbar itself is not part of the work area, so nothing changes there."""
+    import ctypes.wintypes as wt
+    u = ctypes.windll.user32
+    pt = wt.POINT(*cursor_pos())
+    u.WindowFromPoint.restype = ctypes.c_void_p
+    u.WindowFromPoint.argtypes = [wt.POINT]
+    u.GetAncestor.restype = ctypes.c_void_p
+    root = u.GetAncestor(ctypes.c_void_p(u.WindowFromPoint(pt)), 2)
+    r = wt.RECT()
+    if root and u.GetWindowRect(ctypes.c_void_p(root), ctypes.byref(r)) and r.bottom - r.top < 700 and r.top - h - gap >= 0:
+        return min(y, r.top - h - gap)
+    return y
+
+
 def _dump_threads(title):
     """Every Python thread's stack into the log, so a freeze reported by a user says where it was waiting."""
     import sys

@@ -1,0 +1,19 @@
+{
+  "Mode": "Mod",
+  "Match Windows": "Windows ile aynı",
+  "Light": "Açık",
+  "Dark": "Koyu",
+  "Match Windows follows the light or dark setting in Windows, and changes with it.": "Windows ile aynı seçeneği, Windows'taki açık veya koyu ayarı izler ve onunla birlikte değişir.",
+  "In light mode, colors are drawn a little deeper so text stays easy to read.": "Açık modda renkler biraz daha koyu çizilir, böylece metin kolay okunur.",
+  "Constellations": "Takımyıldızlar",
+  "Light mode uses a calm daylight sky. The moving stars come back in dark mode.": "Açık mod sakin bir gündüz göğü kullanır. Hareketli yıldızlar koyu modda geri gelir.",
+  "Switch to light mode": "Açık moda geç",
+  "Switch to dark mode": "Koyu moda geç",
+  "Match the light or dark setting of Windows": "Windows'un açık veya koyu ayarına uy",
+  "Star chart": "Yıldız haritası",
+  "Dawn": "Şafak",
+  "Zenith": "Zenit",
+  "Each theme has a light and a dark version. In light mode they are {a}, {b} and {c}.": "Her temanın açık ve koyu bir sürümü vardır. Açık modda bunlar {a}, {b} ve {c} olur.",
+  "Each theme has a light and a dark version. In dark mode they are {a}, {b} and {c}.": "Her temanın açık ve koyu bir sürümü vardır. Koyu modda bunlar {a}, {b} ve {c} olur.",
+  "Star figures and chart lines drawn behind the panels.": "Panellerin arkasına çizilen yıldız figürleri ve harita çizgileri."
+}

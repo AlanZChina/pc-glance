@@ -143,6 +143,7 @@ button{background:none;border:0;cursor:pointer}
 [hidden]{display:none!important}
 input,textarea{user-select:text}
 :focus-visible{outline:2px solid var(--accent2);outline-offset:3px;border-radius:10px}
+html:not(.keys-on) :is(button,a,summary,[tabindex],[role=button],[role=tab],[role=radio]):focus-visible{outline:none}
 ::selection{background:color-mix(in oklab,var(--accent2) 32%,transparent);color:var(--ink)}
 input,textarea{caret-color:var(--accent)}
 svg.i{width:var(--ic-l);height:var(--ic-l);fill:none;stroke:currentColor;stroke-width:var(--ic-w);stroke-linecap:round;stroke-linejoin:round;flex:none}

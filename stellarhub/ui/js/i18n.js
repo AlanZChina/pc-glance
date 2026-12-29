@@ -21,6 +21,14 @@ const LANGS = [
   ['ru', 'Русский', 'Russian', 'ru-RU'],
   ['uk', 'Українська', 'Ukrainian', 'uk-UA'],
   ['vi', 'Tiếng Việt', 'Vietnamese', 'vi-VN'],
+  ['id', 'Bahasa Indonesia', 'Indonesian', 'id-ID'],
+  ['ms', 'Bahasa Melayu', 'Malay', 'ms-MY'],
+  ['th', 'ไทย', 'Thai', 'th-TH-u-ca-gregory'],
+  ['ko', '한국어', 'Korean', 'ko-KR'],
+  ['tw', '繁體中文', 'Chinese (Traditional)', 'zh-TW'],
+  ['de', 'Deutsch', 'German', 'de-DE'],
+  ['tr', 'Türkçe', 'Turkish', 'tr-TR'],
+  ['pl', 'Polski', 'Polish', 'pl-PL'],
 ];
 /* the dictionary files every language may have (missing ones are simply skipped) */
 const AREAS = ['common', 'shell', 'home', 'sheet', 'widget', 'monitor', 'drivers', 'remover', 'updater', 'storage',
@@ -39,7 +47,7 @@ const CODES = LANGS.map(l => l[0]);
 
 function systemLang() {
   for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'])) {
-    const c = String(l).toLowerCase().split('-')[0];
+    const p = String(l).toLowerCase().split('-'), c = p[0] === 'in' ? 'id' : p[0] === 'zh' && p.slice(1).some(x => /^(tw|hk|mo|hant)$/.test(x)) ? 'tw' : p[0];
     if (CODES.includes(c)) return c;
   }
   return 'en';
@@ -132,7 +140,7 @@ function tc(ctx, s, vars) {
   return dict[k] !== undefined && dict[k] !== '' ? fill(own(dict[k]), vars) : t(s, vars);
 }
 
-document.documentElement.lang = lang;
+document.documentElement.lang = lang === 'tw' ? 'zh-Hant' : lang === 'zh' ? 'zh-Hans' : lang;
 SH.t = t;
 SH.tc = tc;
 SH.appName = NAME;

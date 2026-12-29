@@ -1,0 +1,19 @@
+{
+  "Mode": "Modus",
+  "Match Windows": "Wie Windows",
+  "Light": "Hell",
+  "Dark": "Dunkel",
+  "Match Windows follows the light or dark setting in Windows, and changes with it.": "„Wie Windows“ übernimmt die helle oder dunkle Einstellung von Windows und wechselt mit ihr.",
+  "In light mode, colors are drawn a little deeper so text stays easy to read.": "Im hellen Modus werden Farben etwas kräftiger dargestellt, damit Text gut lesbar bleibt.",
+  "Constellations": "Sternbilder",
+  "Light mode uses a calm daylight sky. The moving stars come back in dark mode.": "Der helle Modus zeigt einen ruhigen Taghimmel. Im dunklen Modus kehren die beweglichen Sterne zurück.",
+  "Switch to light mode": "Zum hellen Modus wechseln",
+  "Switch to dark mode": "Zum dunklen Modus wechseln",
+  "Match the light or dark setting of Windows": "Helle oder dunkle Einstellung von Windows übernehmen",
+  "Star chart": "Sternkarte",
+  "Dawn": "Morgendämmerung",
+  "Zenith": "Zenit",
+  "Each theme has a light and a dark version. In light mode they are {a}, {b} and {c}.": "Jedes Design gibt es in einer hellen und einer dunklen Version. Im hellen Modus sind das {a}, {b} und {c}.",
+  "Each theme has a light and a dark version. In dark mode they are {a}, {b} and {c}.": "Jedes Design gibt es in einer hellen und einer dunklen Version. Im dunklen Modus sind das {a}, {b} und {c}.",
+  "Star figures and chart lines drawn behind the panels.": "Sternfiguren und Kartenlinien hinter den Bereichen."
+}

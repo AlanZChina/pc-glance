@@ -58,9 +58,9 @@ def ver(info, nums=(1, 1, 0, 0)):
                 node('VarFileInfo', kids=[node('Translation', struct.pack('<HH', 0x409, 1200), 4, 0)])])
 
 
-card = ver({'CompanyName': 'EZTECH', 'FileDescription': 'PC Glance', 'FileVersion': '1.2.2', 'InternalName': 'PC-Glance',
+card = ver({'CompanyName': 'EZTECH', 'FileDescription': 'PC Glance', 'FileVersion': '1.3.0', 'InternalName': 'PC-Glance',
             'LegalCopyright': 'Based on StellarHub 4.3.0, Copyright (C) Esteban Arosemena. Changes by EZTECH. Licensed under the GNU GPL v3.',
-            'OriginalFilename': 'PC-Glance.exe', 'ProductName': 'PC Glance', 'ProductVersion': '1.2.2'})
+            'OriginalFilename': 'PC-Glance.exe', 'ProductName': 'PC Glance', 'ProductVersion': '1.3.0'})
 buf = ctypes.create_string_buffer(card, len(card))
 for x, l in names(src, RT_VERSION): assert k.UpdateResourceW(h, RT_VERSION, x, l, buf, len(card)), ctypes.get_last_error()
 assert k.EndUpdateResourceW(h, False), ctypes.get_last_error()

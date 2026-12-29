@@ -10,8 +10,8 @@
 (() => {
 const main = document.getElementById('rows');
 const ok = x => x !== null && x !== undefined;
-const zh = () => /^zh/i.test(document.documentElement.lang || navigator.language || '');
-const L = (a, b) => zh() ? a : b;
+const zh = () => (window.SH && SH.i18n ? SH.i18n.lang : 'en') === 'zh';
+const L = (a, b) => zh() ? a : SH.t(b);
 const store = { get(k, d) { try { const x = localStorage.getItem(k); return x === null ? d : x; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const DRAG = 'pywebview-drag-region';
 
@@ -63,10 +63,10 @@ const panel = {
   board() {
     const ks = Object.keys(miles.days).sort().reverse(), sum = k => miles.days[k][0] + miles.days[k][1], top = ks.slice().sort((a, b) => sum(b) - sum(a)), today = dayKey(new Date());
     const u = unit === 'km' ? L('公里', 'km') : L('度电', 'kWh'), row = (n, a, m, c) => `<tr class="${c}"><td>${m}</td><td>${n}</td><td>${kwh(a[0])}</td><td>${kwh(a[1])}</td><td><b>${kwh(a[0] + a[1])}</b></td></tr>`;
-    const day = k => k === today ? L('今天', 'Today') : L(`${+k.slice(5, 7)}月${+k.slice(8)}日`, k.slice(5)), all = ks.reduce((t, k) => [t[0] + miles.days[k][0], t[1] + miles.days[k][1]], [0, 0]);
+    const day = k => k === today ? L('今天', 'Today') : zh() ? `${+k.slice(5, 7)}月${+k.slice(8)}日` : k.slice(5), all = ks.reduce((t, k) => [t[0] + miles.days[k][0], t[1] + miles.days[k][1]], [0, 0]);
     const y = this.el.querySelector('.rl'), keep = y ? y.scrollTop : 0;
     this.el.innerHTML = `<div class="rh"><b>${L('积分榜', 'Daily board')}</b><span>${L('1 度电 = 1 公里 = 1 分', '1 kWh = 1 km = 1 point')}</span><button data-u>${unit === 'km' ? L('看度电', 'Show kWh') : L('看公里', 'Show km')}</button><button data-x>${L('关', 'Close')}</button></div>
-      <div class="rl"><table><thead><tr><th>${L('名次', 'Rank')}</th><th>${L('日期', 'Day')}</th><th>CPU</th><th>GPU</th><th>${L(`合计（${u}）`, `Total (${u})`)}</th></tr></thead><tbody>${ks.map(k => row(day(k), miles.days[k], top.indexOf(k) + 1, k === today ? 'now' : '')).join('')}</tbody><tfoot>${row(L(`${ks.length} 天总共`, `${ks.length} days`), all, '', 'all')}</tfoot></table></div>`;
+      <div class="rl"><table><thead><tr><th>${L('名次', 'Rank')}</th><th>${L('日期', 'Day')}</th><th>CPU</th><th>GPU</th><th>${zh() ? `合计（${u}）` : SH.t('Total ({u})', { u })}</th></tr></thead><tbody>${ks.map(k => row(day(k), miles.days[k], top.indexOf(k) + 1, k === today ? 'now' : '')).join('')}</tbody><tfoot>${row(zh() ? `${ks.length} 天总共` : SH.t('{n} days', { n: ks.length }), all, '', 'all')}</tfoot></table></div>`;
     this.el.querySelector('.rl').scrollTop = keep;
     this.el.querySelector('[data-u]').onclick = () => { unit = unit === 'km' ? 'kwh' : 'km'; store.set('eng.unit', unit); this.draw(); };
     this.el.querySelector('[data-x]').onclick = () => this.close();
@@ -180,6 +180,7 @@ function read() {
   const t = miles.today(); d.today = (t[0] + t[1]) / 1000;
   extra.forEach(x => { const [a, b] = x.val(v); d.more[x.k] = [a, b]; });
 }
+const NET = 40;
 const SHORT = { down: ['↓', '↓'], up: ['↑', '↑'], ping: ['延迟', 'Ping'], disk: ['硬盘', 'Disk'] };
 const ctx = {
   L, DRAG, get more() { return extra.map(x => `<span class="m ${DRAG}" data-k="${x.k}" title="${esc(x.full)}"><i>${SHORT[x.k] ? L(...SHORT[x.k]) : x.n}</i><b>–</b></span>`).join(''); },
@@ -203,10 +204,11 @@ async function choose(id) {
 }
 const keepSize = (w, h) => { const S = SH.state.settings; S.widgetSkinSize = Object.assign({}, S.widgetSkinSize, { [cur.id]: [w, h] }); S.widgetSize_full = [w, h]; SH.call('settings_set', { widgetSkinSize: S.widgetSkinSize, widgetSize_full: [w, h] }); };
 SH.skins = {
-  heat, step, rgba, css, mix, ok, esc, L, list, choose, panel, tops, miles, data: d, add(s) { list.push(s); },
+  heat, step, rgba, css, mix, ok, esc, L, list, choose, panel, tops, miles, data: d, /* a style without room of its own for the network gets a small strip under it: down, up and the latency */
+  add(s) { if (!s.fluid && !/\bmore\b/.test(String(s.html))) { s.net = NET; s.h += NET; } list.push(s); },
   size(conf) { const s = pickId(conf); return s ? { w: s.w, h: s.h } : { w: 660, h: 404 }; },
   /* the size chosen for this skin; the first skin also takes the size saved before skins had their own */
-  saved(conf) { const s = pickId(conf), z = (conf.widgetSkinSize || {})[s.id]; if (z) return z; const o = conf.widgetSize_full; return !conf.widgetSkinSize && s === list[0] && o && o[1] >= 220 ? o : null; },
+  saved(conf) { const s = pickId(conf), z = (conf.widgetSkinSize || {})[s.id]; if (z) return s.net && Math.abs(z[1] / z[0] - (s.h - s.net) / s.w) < .02 ? [z[0], Math.round(z[0] * s.h / s.w)] : z; /* a size from before the network strip: the strip is added below it */ const o = conf.widgetSize_full; return !conf.widgetSkinSize && s === list[0] && o && o[1] >= 220 ? o : null; },
   limits() { const s = cur || pickId(), a = side.on ? SW : 0, b = side.on ? SH0 : 0; return { minW: Math.round(s.w * .5), minH: Math.round(s.h * .5), maxW: Math.round(s.w * 2.4) + a, maxH: Math.max(b, Math.round(s.h * 2.4)) }; },
   side,
   /* an edge was dragged: the free part around the drawing goes, so nothing invisible is left over the desktop */
@@ -216,7 +218,7 @@ SH.skins = {
   },
   mount(box, ex, conf) {
     if (cur && cur.unmount) cur.unmount(); cur = pickId(conf); extra = ex; if (!miles.ready) miles.load(); if (panel.el) panel.close(); tops.out(true); box.dataset.skin = document.body.dataset.skin = cur.id; read();
-    box.innerHTML = cur.fluid ? cur.html(ctx) : `<div class="sk sk-${cur.id} ${DRAG}" style="width:${cur.w}px;height:${cur.h}px">${cur.html(ctx)}</div>`; root = cur.fluid ? box : box.firstChild;
+    box.innerHTML = cur.fluid ? cur.html(ctx) : `${cur.net ? `<div class="skn ${DRAG}" style="width:${cur.w}px;height:${cur.h}px">` : ''}<div class="sk sk-${cur.id} ${DRAG}" style="width:${cur.w}px;height:${cur.h - (cur.net || 0)}px">${cur.html(ctx)}</div>${cur.net ? `<div class="sknet ${DRAG}">${ctx.more}</div></div>` : ''}`; root = cur.fluid ? box : box.firstChild;
     root.querySelectorAll('[data-odo]').forEach(b => { b.onclick = () => panel.open('board'); });
     root.querySelectorAll('[data-top]').forEach(e => { e.addEventListener('pointerenter', () => { clearTimeout(tops.t); if (!press.down) tops.hint(e); }); e.addEventListener('pointerleave', () => { if (!press.down) tops.out(); }); e.addEventListener('click', v => { if (press.moved || v.target.closest('button')) return; const r = e.getBoundingClientRect(); tops.open(e.dataset.top, r.left + r.width / 2 > innerWidth / 2 ? 'L' : 'R'); }); });
     if (cur.mount) cur.mount(root, d); stage(); this.paint();
@@ -224,7 +226,7 @@ SH.skins = {
   },
   paint() {
     if (!cur || !root) return; read();
-    root.querySelectorAll('[data-odo]').forEach(b => { b.querySelector('.sp b').textContent = d.perDay === null ? '—' : d.perDay.toFixed(1); const p = b.querySelector('.pt'); if (p) p.innerHTML = L(`今天已用 <b>${kwh(d.today * 1000)}</b> 度`, `Today <b>${kwh(d.today * 1000)}</b> kWh`); });
+    root.querySelectorAll('[data-odo]').forEach(b => { b.querySelector('.sp b').textContent = d.perDay === null ? '—' : d.perDay.toFixed(1); const p = b.querySelector('.pt'); if (p) p.innerHTML = zh() ? `今天已用 <b>${kwh(d.today * 1000)}</b> 度` : SH.t('Today <b>{n}</b> kWh', { n: kwh(d.today * 1000) }); });
     root.querySelectorAll('.m[data-k]').forEach(m => { const x = d.more[m.dataset.k]; if (x) m.querySelector('b').innerHTML = x[0] === '—' ? '—' : `${x[0]}${m.dataset.k === 'ping' ? `<small>${x[1]}</small>` : ''}`; });
     if (cur.paint) cur.paint(d); if (panel.k === 'board') panel.draw();
   },

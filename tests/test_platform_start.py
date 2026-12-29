@@ -78,9 +78,9 @@ class Language(unittest.TestCase):
     def test_the_first_variable_set_decides(self):
         self.assertEqual(px.language_from("", None, "es_ES.UTF-8", "fr_FR.UTF-8"), "es")
         self.assertEqual(px.language_from("pt_BR:en", "de_DE.UTF-8"), "pt")
-        self.assertEqual(px.language_from("de_DE:fr", None), "fr")          # LANGUAGE lists several
+        self.assertEqual(px.language_from("sv_SE:fr", None), "fr")          # LANGUAGE lists several
         self.assertEqual(px.language_from("C", "C.UTF-8", "ja_JP.UTF-8"), "ja")   # "C" says nothing
-        self.assertEqual(px.language_from("de_DE.UTF-8", "es_ES.UTF-8"), "en")    # set, but not one StellarHub has
+        self.assertEqual(px.language_from("sv_SE.UTF-8", "es_ES.UTF-8"), "en")    # set, but not one StellarHub has
         self.assertEqual(px.language_from("zh-Hans", None), "zh")
         self.assertEqual(px.language_from("uk_UA@euro"), "uk")
         self.assertEqual(px.language_from(None, "", None), "en")
@@ -90,7 +90,7 @@ class Language(unittest.TestCase):
             self.assertEqual(lx_shell.language(), "it")
 
     def test_macos_reads_applelanguages(self):
-        with mock.patch.object(mac_shell, "_global_prefs", return_value={"AppleLanguages": ["de-DE", "fr-FR", "en"]}):
+        with mock.patch.object(mac_shell, "_global_prefs", return_value={"AppleLanguages": ["sv-SE", "fr-FR", "en"]}):
             self.assertEqual(mac_shell.language(), "fr")
 
 

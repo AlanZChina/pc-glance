@@ -300,6 +300,15 @@ def _crisp_icon_class(base):
                 if run is not None:
                     threading.Thread(target=run, daemon=True, name="tray-notify-click").start()
                 return
+            if lparam == 0x200:  # WM_MOUSEMOVE over the icon
+                hover = getattr(self, "_sh_hover", None)
+                if hover is not None:
+                    hover()
+                return
+            if lparam == 0x205:  # WM_RBUTTONUP: the menu comes instead of the panel
+                away = getattr(self, "_sh_menu", None)
+                if away is not None:
+                    away()
             super()._on_notify(wparam, lparam)
     return CrispIcon
 
@@ -375,9 +384,9 @@ class Tray:
 
         # texts are functions: pystray asks for them each time the menu opens, so they follow the language
         menu = Menu(
-            # left click: StellarHub's own panel; the right click shows this native menu
-            Item("panel", lambda i, it: a.tray_panel_toggle(), default=True, visible=False),
-            Item(L("Open StellarHub"), lambda i, it: a.show_main()),
+            # left click: the main window at once; the right click shows this native menu; the mouse resting on the icon
+            # brings up the small panel with the live numbers (api/tray_panel.py)
+            Item(L("Open StellarHub"), lambda i, it: a.tray_click(), default=True),
             Item(L("Always-on-top widget"), lambda i, it: a.widget_toggle(), checked=lambda it: a._widget is not None),
             # 3.0.0 Profiles: checked while on; a click on the checked one goes back to Normal
             Item(L("Gaming profile"), lambda i, it: self.profile("gaming"), checked=lambda it: self.profile_on() == "gaming"),
@@ -397,7 +406,8 @@ class Tray:
             # the menu's handler on the tray thread took no clicks, and froze this menu until it was answered
             Item(L("Quit StellarHub"), lambda i, it: threading.Thread(target=a.quit, name="tray-quit").start()),
         )
-        self.icon = _crisp_icon_class(pystray.Icon)("StellarHub", icon_image(), "PC Glance", menu)
+        self.icon = _crisp_icon_class(pystray.Icon)("StellarHub", icon_image(), "", menu)  # (no tooltip: it covered the panel)
+        self.icon._sh_hover, self.icon._sh_menu = a.tray_hover, a.panel_hide
         threading.Thread(target=self.icon.run, daemon=True, name="tray").start()
         return True
 

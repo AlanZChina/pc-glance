@@ -55,7 +55,7 @@ function ring(r, w, c0) {
 /* 2 双风扇 */
 export function twin(o) {
   const G = new THREE.Group(), spin = G.userData.spin = [], L = {}, live = []; G.userData.at = {};
-  [['cpu', -3.1, .16], ['gpu', 3.1, -.16]].forEach(([k, x, ry]) => {
+  [['cpu', -3.1, 0], ['gpu', 3.1, 0]].forEach(([k, x, ry]) => {
     const g = put(G, new THREE.Group(), x, .25, 0, 1.36), f = H.caseFan({ frame: 0x262a32, blade: 0xeef1f6, hub: 0x14171c, accent: 0x14171c }); g.rotation.y = ry; g.add(f); const r = ring(1.075, .036, TINT[k]); r.position.z = .27; g.add(r); spin.push(f.userData.spin[0]);
     const s = put(g, sign(1.02, 1.02, (c, w, h, d) => { T(c, o.names[k === 'cpu' ? 0 : 1], w / 2, .27, .155, 500, '#b9c1ce'); big(c, pc(d[k]), w / 2, .6, .43, '#fff'); }, 420), 0, 0, .236); L[k] = { r, s }; live.push(r);
     const b = put(G, new THREE.Mesh(box(2.9, .66, .3, .3, .05), mat(0x1b1f26, .35, .2, { clearcoat: 1, clearcoatRoughness: .1 })), x, -1.92, 0), t = put(G, sign(2.8, .62, (c, w, h, d) => T(c, sub(d[k], o.watt), w / 2, h / 2 + .01, .4, 700, '#fff')), x, -1.92, .31); L[k].t = t; G.userData.at[k] = g; void b;
@@ -100,8 +100,8 @@ export function tower(o) {
 /* 5 芯片：点阵哒哒哒地跑，热了从里面透出红光 */
 export function chips(o) {
   const G = new THREE.Group(), L = {}, live = []; G.userData.at = {};
-  [['cpu', -3.15, .2, 'lga'], ['gpu', 3.15, -.2, 'gpu']].forEach(([k, x, ry, kind], n) => {
-    const a = put(G, new THREE.Group(), x, .55, 0); a.rotation.set(-.2, ry, 0); const back = put(a, halo(8.4, 7.2, 0xff2a14, 0), 0, 0, -.35), pcb = mat(kind === 'lga' ? 0x26735c : 0x2a3a4d, .45, .05, { tx: 'pcb' }), W = 5.5, Hh = 4.3; put(a, new THREE.Mesh(slab(rr(W, Hh, .14), .2, .03), pcb));
+  [['cpu', -3.15, 0, 'lga'], ['gpu', 3.15, 0, 'gpu']].forEach(([k, x, ry, kind], n) => {
+    const a = put(G, new THREE.Group(), x, .55, 0); a.rotation.set(0, ry, 0); const back = put(a, halo(8.4, 7.2, 0xff2a14, 0), 0, 0, -.35), pcb = mat(kind === 'lga' ? 0x26735c : 0x2a3a4d, .45, .05, { tx: 'pcb' }), W = 5.5, Hh = 4.3; put(a, new THREE.Mesh(slab(rr(W, Hh, .14), .2, .03), pcb));
     const gold = mat(0xe0b355, .3, .95); for (const s of [-1, 1]) for (let i = 0; i < 15; i++) { put(a, new THREE.Mesh(new THREE.BoxGeometry(.13, .2, .05), gold), (i - 7) * .34, s * (Hh / 2 - .17), .21); if (i < 11) put(a, new THREE.Mesh(new THREE.BoxGeometry(.2, .13, .05), gold), s * (W / 2 - .17), (i - 5) * .34, .21); }
     const f = rr(4.62, 3.42, .2), h = new THREE.Path(), w2 = 2.06, h2 = 1.46; h.moveTo(-w2, -h2); h.lineTo(-w2, h2); h.lineTo(w2, h2); h.lineTo(w2, -h2); h.closePath(); f.holes.push(h); const fm = mat(0xd3d8df, .26, .96); put(a, new THREE.Mesh(slab(f, .34, .08, 5), fm), 0, 0, .2); /* 金属框 */
     const die = mat(0x0c1017, .5, .1, { plain: 1 }); put(a, new THREE.Mesh(slab(rr(4.16, 2.96, .04), .1, .01), die), 0, 0, .2); const p = put(a, pulse(4.08, 2.88, { n: 5.6, nodes: 40, line: .02, base: .24, hole: [.5, .5, .3, .29] }), 0, 0, .304);

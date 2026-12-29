@@ -111,5 +111,18 @@
   "shared with the system": "compartilhada com o sistema",
   "Looks for program updates. Nothing changes: you review each result.": "Procura atualizações de programas. Nada é alterado: você revisa cada resultado.",
   "Check everything: program updates": "Verificar tudo: atualizações de programas",
-  "Disks, temperatures and free space over time": "Discos, temperaturas e espaço livre ao longo do tempo"
+  "Disks, temperatures and free space over time": "Discos, temperaturas e espaço livre ao longo do tempo",
+  "Is the PC busy, and which programs are using it.": "O PC está ocupado? E quais programas o estão usando.",
+  "Using the processor": "Usando o processador",
+  "Using the graphics card": "Usando a placa de vídeo",
+  "Using the memory": "Usando a memória",
+  "Using the video memory": "Usando a memória de vídeo",
+  "One moment…": "Um momento…",
+  "Looking…": "Verificando…",
+  "{n} processes": "{n} processos",
+  "Close it": "Fechar",
+  "Keep it": "Manter",
+  "{name} is closed.": "{name} foi fechado.",
+  "Electricity today": "Energia hoje",
+  "kWh": "kWh"
 }

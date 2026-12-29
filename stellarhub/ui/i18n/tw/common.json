@@ -1,0 +1,21 @@
+{
+  "Automatic": "自動",
+  "Same as Windows: {lang}": "與 Windows 相同：{lang}",
+  "English": "英文",
+  "Spanish": "西班牙文",
+  "Portuguese (Brazil)": "葡萄牙文（巴西）",
+  "Italian": "義大利文",
+  "French": "法文",
+  "Chinese (Simplified)": "簡體中文",
+  "Japanese": "日文",
+  "Russian": "俄文",
+  "Ukrainian": "烏克蘭文",
+  "Vietnamese": "越南文",
+  "Last analysis: {when}": "上次分析：{when}",
+  "Sort ascending": "遞增排序",
+  "Sort descending": "遞減排序",
+  "Back to the usual order": "恢復預設順序",
+  "{os} does not report it": "{os} 未提供",
+  "macOS does not let apps read the processor temperature without administrator rights.": "macOS 不允許應用程式在沒有系統管理員權限的情況下讀取處理器溫度。",
+  "Linux reports no processor temperature on this PC: no hardware sensor driver gives one. Loading the processor’s sensor module (coretemp for Intel, k10temp for AMD) usually makes it appear.": "Linux 在這台電腦上未回報處理器溫度：沒有任何硬體感應器驅動程式提供此資料。載入處理器的感應器模組（Intel 用 coretemp，AMD 用 k10temp）通常就能顯示。"
+}

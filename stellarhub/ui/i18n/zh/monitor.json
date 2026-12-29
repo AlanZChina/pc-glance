@@ -48,7 +48,7 @@
   "Corrected memory error.": "已纠正的内存错误。",
   "Could not change the DNS.": "无法更改 DNS。",
   "Could not change the DNS: {msg}": "无法更改 DNS：{msg}",
-  "Could not close {name}.": "无法关闭 {name}。",
+  "Could not close {name}.": "{name} 无法关闭。",
   "Could not read the disk.": "无法读取磁盘。",
   "Could not start": "无法启动",
   "Current capacity": "当前容量",

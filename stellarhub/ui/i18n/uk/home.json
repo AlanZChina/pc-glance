@@ -111,5 +111,18 @@
   "shared with the system": "спільна з системою",
   "Looks for program updates. Nothing changes: you review each result.": "Шукає оновлення програм. Нічого не змінюється: кожен результат ви переглядаєте самі.",
   "Check everything: program updates": "Перевірити все: оновлення програм",
-  "Disks, temperatures and free space over time": "Диски, температури та вільне місце в динаміці"
+  "Disks, temperatures and free space over time": "Диски, температури та вільне місце в динаміці",
+  "Is the PC busy, and which programs are using it.": "Чи зайнятий ПК і які програми його використовують.",
+  "Using the processor": "Використовують процесор",
+  "Using the graphics card": "Використовують відеокарту",
+  "Using the memory": "Використовують RAM",
+  "Using the video memory": "Використовують відеопам’ять",
+  "One moment…": "Хвилинку…",
+  "Looking…": "Пошук…",
+  "{n} processes": "Процесів: {n}",
+  "Close it": "Закрити",
+  "Keep it": "Залишити",
+  "{name} is closed.": "{name} закрито.",
+  "Electricity today": "Електроенергія сьогодні",
+  "kWh": "кВт·год"
 }

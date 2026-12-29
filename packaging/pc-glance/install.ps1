@@ -33,7 +33,7 @@ foreach ($d in $menu, [Environment]::GetFolderPath('Desktop')) {   # this interf
 }
 New-Item $reg -Force | Out-Null
 $kb = [int]((Get-ChildItem -LiteralPath $to -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
-@{ DisplayName = $name; DisplayVersion = '1.2.2'; Publisher = 'EZTECH'; DisplayIcon = "$exe,0"; InstallLocation = $to; URLInfoAbout = 'https://github.com/AlanZChina/pc-glance'; UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$to\uninstall.ps1`"" }.GetEnumerator() | ForEach-Object { New-ItemProperty $reg $_.Key -Value $_.Value -Force | Out-Null }
+@{ DisplayName = $name; DisplayVersion = '1.3.0'; Publisher = 'EZTECH'; DisplayIcon = "$exe,0"; InstallLocation = $to; URLInfoAbout = 'https://github.com/AlanZChina/pc-glance'; UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$to\uninstall.ps1`"" }.GetEnumerator() | ForEach-Object { New-ItemProperty $reg $_.Key -Value $_.Value -Force | Out-Null }
 foreach ($n in 'NoModify', 'NoRepair') { New-ItemProperty $reg $n -Value 1 -PropertyType DWord -Force | Out-Null }; New-ItemProperty $reg 'EstimatedSize' -Value $kb -PropertyType DWord -Force | Out-Null
 
 $p = Start-Process $exe '--warm' -PassThru; $null = $p.WaitForExit(60000)   # Windows checks the new files now, so the first start is not slow

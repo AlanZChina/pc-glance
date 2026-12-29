@@ -1,0 +1,19 @@
+{
+  "Mode": "โหมด",
+  "Match Windows": "ตาม Windows",
+  "Light": "สว่าง",
+  "Dark": "มืด",
+  "Match Windows follows the light or dark setting in Windows, and changes with it.": "ตาม Windows จะใช้โหมดสว่างหรือมืดตามการตั้งค่าของ Windows และเปลี่ยนตามไปด้วย",
+  "In light mode, colors are drawn a little deeper so text stays easy to read.": "ในโหมดสว่าง สีจะเข้มขึ้นเล็กน้อยเพื่อให้อ่านข้อความได้ง่าย",
+  "Constellations": "กลุ่มดาว",
+  "Light mode uses a calm daylight sky. The moving stars come back in dark mode.": "โหมดสว่างใช้ท้องฟ้ายามกลางวันที่สงบ ดาวที่เคลื่อนไหวจะกลับมาในโหมดมืด",
+  "Switch to light mode": "สลับเป็นโหมดสว่าง",
+  "Switch to dark mode": "สลับเป็นโหมดมืด",
+  "Match the light or dark setting of Windows": "ใช้โหมดสว่างหรือมืดตามการตั้งค่าของ Windows",
+  "Star chart": "แผนที่ดาว",
+  "Dawn": "รุ่งอรุณ",
+  "Zenith": "จอมฟ้า",
+  "Each theme has a light and a dark version. In light mode they are {a}, {b} and {c}.": "แต่ละธีมมีทั้งแบบสว่างและแบบมืด ในโหมดสว่างคือ {a}, {b} และ {c}",
+  "Each theme has a light and a dark version. In dark mode they are {a}, {b} and {c}.": "แต่ละธีมมีทั้งแบบสว่างและแบบมืด ในโหมดมืดคือ {a}, {b} และ {c}",
+  "Star figures and chart lines drawn behind the panels.": "รูปกลุ่มดาวและเส้นแผนที่ดาวที่วาดอยู่หลังแผง"
+}

@@ -4,8 +4,8 @@
      It takes over from a copy made by Install.cmd (stellarhub/startup.py: installed()).
      wix build Setup.wxs -arch x64 -d Src=<app folder> -o PC-Glance.msi -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-<Package Name="PC Glance" Version="1.2.2" Manufacturer="EZTECH" UpgradeCode="8C6E2F0B-3A57-4E0D-9B1A-6D4F2C7E5A10" Scope="perMachine" InstallerVersion="500" Codepage="65001" Language="1033">
- <SummaryInformation Description="PC Glance 1.2.2" Codepage="1252"/>
+<Package Name="PC Glance" Version="1.3.0" Manufacturer="EZTECH" UpgradeCode="8C6E2F0B-3A57-4E0D-9B1A-6D4F2C7E5A10" Scope="perMachine" InstallerVersion="500" Codepage="65001" Language="1033">
+ <SummaryInformation Description="PC Glance 1.3.0" Codepage="1252"/>
  <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer PC Glance is already installed."/>
  <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
  <Icon Id="PCGlance.ico" SourceFile="PC-Glance.ico"/>

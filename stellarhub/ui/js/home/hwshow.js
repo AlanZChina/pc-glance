@@ -37,7 +37,7 @@ SH.hwShow = o => {
     for (const a of A) {
       const S = spots(a, W, H), C = a.els.map((e, k) => { const s = S[k], c = eng.lend(e, stage, s.w, s.h); out.set(e, { c, s, i: at + k }); if (c) c.style.cssText = `position:absolute;left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px;visibility:hidden`; return c; }); at += a.els.length;
       for (let k = 0; k < 40 && !over && !a.els.every(e => eng.has(e)); k++) await wait(50); if (over) return;
-      a.els.forEach((e, k) => { eng.enter(e, k * T.each / 1000, T.spin); eng.sweep(e, T.spin * .6); if (C[k]) C[k].style.visibility = ''; });
+      a.els.forEach((e, k) => { eng.enter(e, k * T.each / 1000, T.spin, first ? 1.5 : .9); eng.sweep(e, T.spin * .6); if (C[k]) C[k].style.visibility = ''; });
       const [s1, b1, i1] = cap.children; s1.textContent = a.a; b1.textContent = a.b; i1.textContent = a.c; cap.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE.out });
       await wait(T.hold + a.els.length * T.each); if (over) return;
       /* up into the row at the top, where the parts of this PC gather */

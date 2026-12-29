@@ -1,0 +1,21 @@
+{
+  "Automatic": "Otomatik",
+  "Same as Windows: {lang}": "Windows ile aynı: {lang}",
+  "English": "İngilizce",
+  "Spanish": "İspanyolca",
+  "Portuguese (Brazil)": "Portekizce (Brezilya)",
+  "Italian": "İtalyanca",
+  "French": "Fransızca",
+  "Chinese (Simplified)": "Çince (Basitleştirilmiş)",
+  "Japanese": "Japonca",
+  "Russian": "Rusça",
+  "Ukrainian": "Ukraynaca",
+  "Vietnamese": "Vietnamca",
+  "Last analysis: {when}": "Son analiz: {when}",
+  "Sort ascending": "Artan sırala",
+  "Sort descending": "Azalan sırala",
+  "Back to the usual order": "Normal sıraya dön",
+  "{os} does not report it": "{os} bunu bildirmiyor",
+  "macOS does not let apps read the processor temperature without administrator rights.": "macOS, uygulamaların yönetici hakları olmadan işlemci sıcaklığını okumasına izin vermez.",
+  "Linux reports no processor temperature on this PC: no hardware sensor driver gives one. Loading the processor’s sensor module (coretemp for Intel, k10temp for AMD) usually makes it appear.": "Linux bu bilgisayarda işlemci sıcaklığını bildirmiyor: Bu bilgiyi sağlayan bir donanım sensörü sürücüsü yok. İşlemcinin sensör modülünü yüklemek (Intel için coretemp, AMD için k10temp) genellikle sıcaklığın görünmesini sağlar."
+}

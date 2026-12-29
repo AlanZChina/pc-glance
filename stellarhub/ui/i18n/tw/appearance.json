@@ -1,0 +1,19 @@
+{
+  "Mode": "模式",
+  "Match Windows": "跟隨 Windows",
+  "Light": "淺色",
+  "Dark": "深色",
+  "Match Windows follows the light or dark setting in Windows, and changes with it.": "「跟隨 Windows」會套用 Windows 的淺色或深色設定，並隨之切換。",
+  "In light mode, colors are drawn a little deeper so text stays easy to read.": "在淺色模式下，顏色會稍微加深，讓文字保持清楚易讀。",
+  "Constellations": "星座",
+  "Light mode uses a calm daylight sky. The moving stars come back in dark mode.": "淺色模式使用寧靜的白天天空。切換回深色模式後，移動的星星就會回來。",
+  "Switch to light mode": "切換到淺色模式",
+  "Switch to dark mode": "切換到深色模式",
+  "Match the light or dark setting of Windows": "跟隨 Windows 的淺色或深色設定",
+  "Star chart": "星圖",
+  "Dawn": "黎明",
+  "Zenith": "天頂",
+  "Each theme has a light and a dark version. In light mode they are {a}, {b} and {c}.": "每個主題都有淺色和深色版本。淺色模式下分別是{a}、{b}和{c}。",
+  "Each theme has a light and a dark version. In dark mode they are {a}, {b} and {c}.": "每個主題都有淺色和深色版本。深色模式下分別是{a}、{b}和{c}。",
+  "Star figures and chart lines drawn behind the panels.": "繪製在面板後方的星座圖形和星圖線條。"
+}

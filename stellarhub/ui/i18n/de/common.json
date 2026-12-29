@@ -1,0 +1,21 @@
+{
+  "Automatic": "Automatisch",
+  "Same as Windows: {lang}": "Wie Windows: {lang}",
+  "English": "Englisch",
+  "Spanish": "Spanisch",
+  "Portuguese (Brazil)": "Portugiesisch (Brasilien)",
+  "Italian": "Italienisch",
+  "French": "Französisch",
+  "Chinese (Simplified)": "Chinesisch (vereinfacht)",
+  "Japanese": "Japanisch",
+  "Russian": "Russisch",
+  "Ukrainian": "Ukrainisch",
+  "Vietnamese": "Vietnamesisch",
+  "Last analysis: {when}": "Letzte Analyse: {when}",
+  "Sort ascending": "Aufsteigend sortieren",
+  "Sort descending": "Absteigend sortieren",
+  "Back to the usual order": "Standardreihenfolge wiederherstellen",
+  "{os} does not report it": "{os} liefert diesen Wert nicht",
+  "macOS does not let apps read the processor temperature without administrator rights.": "macOS erlaubt Apps ohne Administratorrechte nicht, die Prozessortemperatur auszulesen.",
+  "Linux reports no processor temperature on this PC: no hardware sensor driver gives one. Loading the processor’s sensor module (coretemp for Intel, k10temp for AMD) usually makes it appear.": "Linux meldet auf diesem PC keine Prozessortemperatur: Kein Hardware-Sensortreiber liefert sie. Meist erscheint sie, wenn Sie das Sensormodul des Prozessors laden (coretemp für Intel, k10temp für AMD)."
+}

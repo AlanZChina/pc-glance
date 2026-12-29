@@ -111,5 +111,18 @@
   "shared with the system": "общая с системой",
   "Looks for program updates. Nothing changes: you review each result.": "Ищет обновления программ. Ничего не меняется: каждый результат вы просматриваете сами.",
   "Check everything: program updates": "Проверить всё: обновления программ",
-  "Disks, temperatures and free space over time": "Диски, температуры и свободное место в динамике"
+  "Disks, temperatures and free space over time": "Диски, температуры и свободное место в динамике",
+  "Is the PC busy, and which programs are using it.": "Насколько занят компьютер и какие программы его нагружают.",
+  "Using the processor": "Используют процессор",
+  "Using the graphics card": "Используют видеокарту",
+  "Using the memory": "Используют память",
+  "Using the video memory": "Используют видеопамять",
+  "One moment…": "Секунду…",
+  "Looking…": "Проверка…",
+  "{n} processes": "Процессов: {n}",
+  "Close it": "Закрыть",
+  "Keep it": "Оставить",
+  "{name} is closed.": "Программа {name} закрыта.",
+  "Electricity today": "Электроэнергия за сегодня",
+  "kWh": "kWh"
 }

@@ -1,25 +1,29 @@
-/* Recommended software (js/modules/tools.js): one line of filters and a grid of cards */
-.tl{height:100%;display:flex;flex-direction:column;gap:14px;min-height:0}
+/* Recommended software (js/modules/tools.js): one line of filters, then the programs by kind, as many side by side as fit */
 #v-tools .tab{overflow:hidden;padding-bottom:0}
-.tl-f{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.tl-f button{height:32px;padding:0 13px;border-radius:var(--r-s);color:var(--mute);font-size:14px;border:1px solid transparent}
-.tl-f button:hover{color:var(--ink);background:var(--raise2)}
-.tl-f button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
-.tl-d{margin-left:auto;color:var(--faint);font-size:12.5px}
-.tl-g{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));grid-auto-rows:min-content;gap:12px;padding:2px 4px 16px 2px;align-content:start}
-.tl-c.pan{--p:0;display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:auto 1fr;column-gap:13px;row-gap:9px;align-items:center;padding:14px 16px 15px;overflow:hidden}
-.tl-c::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--accent);transform:scaleX(var(--p));transform-origin:0 50%;transition:transform calc(200ms*var(--f)) linear;opacity:0}
-.tl-c.busy::after{opacity:1}
-.tl-i{width:44px;height:44px;display:grid;place-items:center} .tl-i img{width:40px;height:40px;object-fit:contain}
-.tl-i i{width:40px;height:40px;border-radius:10px;background:var(--raise3);display:grid;place-items:center;font:600 19px/1 var(--display);color:var(--ink)}
-.tl-n{min-width:0;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
-.tl-n b{font-size:16px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tl-n button{display:inline-flex;align-items:center;gap:4px;color:var(--faint);font-size:12.5px} .tl-n button svg{width:13px;height:13px} .tl-n button span{margin-left:3px}
-.tl-n button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.tl-c p{grid-column:1/-1;color:var(--mute);font-size:14px;line-height:1.45;min-height:2.9em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;align-self:start;text-wrap:balance}
-.tl-c p[data-k=bad]{color:var(--bad)} .tl-c p[data-k=warn]{color:var(--warn)}
-.tl-a{grid-column:3;grid-row:1} .tl-a .btn{min-width:72px}
-.tl-ok{display:inline-flex;align-items:center;gap:6px;height:34px;color:var(--mute);font-size:13.5px;white-space:nowrap} .tl-ok svg{width:16px;height:16px;color:var(--good,var(--accent))}
+.rc{height:100%;display:flex;flex-direction:column;gap:16px;min-height:0}
+.rc-f{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rc-f button{height:34px;padding:0 15px;border-radius:min(17px,var(--r-pill,17px));color:var(--mute);font-size:14px;background:var(--card,var(--raise))}
+.rc-f button:hover{color:var(--ink);background:var(--raise2)}
+.rc-f button.on{color:var(--deep);background:var(--ink);font-weight:600}
+.rc-d{margin-left:auto;color:var(--faint);font-size:13px}
+.rc-g{flex:1;min-height:0;overflow:auto;padding:0 4px 28px 2px;display:flex;flex-direction:column;gap:24px}
+.rc-s{display:flex;flex-direction:column;gap:10px} .rc-s h3{margin:0 0 0 4px;font:600 17px/1.3 var(--display);letter-spacing:-.01em;color:var(--ink)}
+.rc-l.pan{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));column-gap:34px;padding:0 24px;overflow:hidden}
+/* a hairline above every row but the first: each card draws its own, and the first row's is out of the box */
+.rc-c{--p:0;position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) auto;column-gap:15px;align-items:center;padding:16px 0;min-height:98px;margin-top:-1px;border-top:1px solid var(--line)}
+.rc-c::after{content:'';position:absolute;left:67px;right:0;bottom:4px;height:3px;border-radius:2px;background:var(--accent);transform:scaleX(var(--p));transform-origin:0 50%;transition:transform calc(200ms*var(--f)) linear;opacity:0}
+.rc-c.busy::after{opacity:1}
+.rc-i{width:52px;height:52px;display:grid;place-items:center} .rc-i img{width:48px;height:48px;object-fit:contain}
+.rc-i i{width:50px;height:50px;border-radius:min(13px,var(--r-m));display:grid;place-items:center;font:600 23px/1 var(--display);font-style:normal;color:#fff;background:linear-gradient(#5AA9FF,#1573F5)}
+.rc-i [data-h=b]{background:linear-gradient(#C98BFF,#8B3DF0)} .rc-i [data-h=c]{background:linear-gradient(#5FD68A,#1FA957)} .rc-i [data-h=d]{background:linear-gradient(#FFBE5C,#F28A12)} .rc-i [data-h=e]{background:linear-gradient(#8C98AB,#566174)}
+.rc-n{min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.rc-n b{font-size:16px;line-height:1.3;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-n p{margin:2px 0 4px;color:var(--mute);font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:pretty}
+.rc-n p[data-k=bad]{color:var(--bad)} .rc-n p[data-k=warn]{color:var(--warn)}
+.rc-n button{display:inline-flex;align-items:center;gap:4px;color:var(--faint);font-size:12.5px} .rc-n button svg{width:13px;height:13px} .rc-n button span{margin-left:3px}
+.rc-n button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.rc-a .btn{min-width:76px}
+.rc-ok{display:inline-flex;align-items:center;gap:6px;height:34px;color:var(--mute);font-size:13.5px;white-space:nowrap} .rc-ok svg{width:16px;height:16px;color:var(--good,var(--accent))}
 /* 精简后不再摆出来的按钮 */
 #searchBtn,#bugBtn,#v-remover .mhead .acts{display:none!important}
 

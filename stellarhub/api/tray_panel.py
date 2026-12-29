@@ -1,4 +1,4 @@
-"""The tray panel (left click on the tray icon)."""
+"""The tray panel (comes up while the mouse rests on the tray icon; a click opens the main window)."""
 import json
 import threading
 import time
@@ -8,8 +8,56 @@ from ..platform import caps
 
 
 class TrayPanelApi:
-    # ---------- tray panel (left click on the tray icon) ----------
-    PANEL_W, PANEL_H = 344, 300  # CSS pixels (3.0.0: +36 for the Gaming profile row)
+    # ---------- tray panel (the mouse resting on the tray icon) ----------
+    PANEL_W, PANEL_H = 344, 296  # CSS pixels
+    _hover_last = 0.0     # the last mouse movement over the icon
+    _hover_mute = 0.0     # no panel until then (a click just opened the window)
+    _hover_on = False     # shown by the mouse: it goes when the mouse leaves
+    _hover_at = None      # where the mouse was over the icon
+
+    def tray_click(self):
+        """A click on the icon: the main window, at once."""
+        self._hover_mute = time.time() + 1.5
+        self.panel_hide()
+        return self.show_main()
+
+    def tray_hover(self):
+        """The mouse moves over the icon (called by the tray's own thread for every movement: it must stay light)."""
+        now, before = time.time(), self._hover_last
+        self._hover_last = now
+        self._hover_at = winmgr.cursor_pos()
+        if now - before < 0.5 or self._panel_shown or now < self._hover_mute or not caps.has("trayPanel"):
+            return
+        threading.Thread(target=self._hover_open, daemon=True, name="tray-hover").start()
+
+    def _near_icon(self):
+        at, (x, y) = self._hover_at, winmgr.cursor_pos()
+        r = 30 * winmgr.sys_scale()
+        return bool(at) and abs(x - at[0]) <= r and abs(y - at[1]) <= r
+
+    def _hover_open(self):
+        time.sleep(0.35)  # passing over it on the way to another icon opens nothing
+        if not self._near_icon() or self._panel_shown or time.time() < self._hover_mute:
+            return
+        self._hover_on = True
+        if self._panel is None:
+            self._panel_create()
+        elif self._panel_ready:
+            self._panel_place_and_show()
+
+    def _hover_watch(self, x, y, w, h):
+        """Hides the panel once the mouse has been away from it and from the icon for a moment."""
+        away, m = None, 14 * winmgr.sys_scale()
+        while self._panel_shown and self._hover_on:
+            cx, cy = winmgr.cursor_pos()
+            if self._near_icon() or (x - m <= cx <= x + w + m and y - m <= cy <= y + h + m):
+                away = None
+            elif away is None:
+                away = time.time()
+            elif time.time() - away > 0.45:
+                self.panel_hide()
+                return
+            time.sleep(0.1)
 
     def tray_panel_toggle(self):
         """Shows the panel above the tray icon, or hides it if it is showing. (Nothing where the icon has no panel:
@@ -71,14 +119,25 @@ class TrayPanelApi:
             return
         try:
             from System import Action
+            hover = self._hover_on
+            if hover and (not self._near_icon() or time.time() < self._hover_mute):  # it took a moment to load: too late now
+                self._hover_on = False
+                return
             x, y, w, h = winmgr.cursor_monitor_geometry(self.PANEL_W, self.PANEL_H)
+            if hover:
+                y = winmgr.above_icon_window(x, y, h)
             form = pw.native
             tray_hwnd = getattr(getattr(self._tray, "icon", None), "_hwnd", None)
 
             def show():
-                winmgr.show_topmost(form, x, y, w, h, tray_hwnd)
+                if hover:
+                    winmgr.show_quietly(form, x, y, w, h)
+                else:
+                    winmgr.show_topmost(form, x, y, w, h, tray_hwnd)
             self._panel_shown = True
             form.BeginInvoke(Action(show))
+            if hover:
+                threading.Thread(target=self._hover_watch, args=(x, y, w, h), daemon=True, name="tray-hover-watch").start()
             self._tele_refresh()
             self._js("window.SH && SH.panelShown && SH.panelShown()", pw)
         except Exception as e:
@@ -88,7 +147,7 @@ class TrayPanelApi:
         pw = self._panel
         if pw is None or not self._panel_shown:
             return False
-        self._panel_shown = False
+        self._panel_shown = self._hover_on = False
         self._panel_hidden_at = time.time()
         self._tele_refresh()
         try:

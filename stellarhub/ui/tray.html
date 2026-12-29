@@ -59,16 +59,17 @@
   .qa button svg{width:16px;height:16px;flex:none}
   .qa button>span:not(.toggle){flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .qa .toggle{display:inline-block;flex:none;width:42px;height:24px;transform:scale(.8);transform-origin:right center}
-  .ft{margin-top:auto;display:flex;gap:6px}
-  .ft .open{flex:1;height:36px;border-radius:11px;background:var(--accent);color:var(--on-accent);font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;
-     transition:filter calc(150ms*var(--f)),transform calc(240ms*var(--f)) var(--e-snap)}
-  .ft .open:hover{filter:brightness(1.07)}
-  .ft .open:active{transform:scale(.97)}
-  .ft .ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--mute);background:var(--raise);
-     transition:background-color calc(150ms*var(--f)),color calc(150ms*var(--f))}
-  .ft .ico:hover{background:var(--raise2);color:var(--ink)}
-  .ft .ico.quit:hover{color:var(--warn)}
-  .ft svg{width:16px;height:16px}
+  /* the network: both directions, always there */
+  .net{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .nt{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:11px;background:var(--raise);min-width:0}
+  .nt>svg{width:17px;height:17px;flex:none;color:var(--accent2)}
+  .nt span{font-size:12px;color:var(--faint);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nt b{margin-left:auto;font:600 16px/1.2 var(--display);white-space:nowrap;font-variant-numeric:tabular-nums} .nt b small{font:400 11px var(--text);color:var(--mute);margin-left:3px}
+  .hd .ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:var(--mute);transition:background-color calc(150ms*var(--f)),color calc(150ms*var(--f))}
+  .hd .ico:hover{background:var(--raise2);color:var(--ink)} .hd .ico.quit:hover{color:var(--warn)} .hd .ico svg{width:16px;height:16px} .hd .quit{margin-left:-6px}
+  #top{cursor:pointer}
+  html[data-look=simple] :is(.vt,.nt){background:var(--card,var(--raise))}
+  html[data-look=simple] .vt[data-k=cpu]:not(.hot) u{background:#0A84FF} html[data-look=simple] .vt[data-k=gpu]:not(.hot) u{background:#A855E8} html[data-look=simple] .vt[data-k=ram]:not(.hot) u{background:#28B85A}
 </style>
 <link rel="stylesheet" href="css/looks.css">
 </head>
@@ -77,17 +78,10 @@
   <div class="hd">
     <svg class="ez" viewBox="36 108 927 279" role="img" aria-label="EZTECH"><path fill="currentColor" d="M36 113H138V147H77V179H131V212H77V247H138V281H36Z M358 113H487V147H443V281H402V147H358Z M508 113H610V147H549V179H603V212H549V247H610V281H508Z M748 169A42 49 0 1 0 748 222H793A83 85.5 0 1 1 793 169Z M818 113H859V178H922V113H963V281H922V211H859V281H818Z"/><path fill="#FFD119" d="M216 110H351L240 242H328L178 385L231 281H152L263 149H180Z"/></svg>
     <span class="sp"></span><span class="mode" id="mode"><i></i><span id="modeTxt"></span></span>
+    <button class="ico" id="settings"></button><button class="ico quit" id="quit"></button>
   </div>
-  <div class="vit" id="vit"></div>
-  <div>
-    <span id="capL" hidden></span><em id="capM" hidden></em><div id="mods" hidden></div>
-  </div>
+  <div id="top"><div class="vit" id="vit"></div><div class="net" id="net"></div></div>
   <div class="qa" id="qa"></div>
-  <div class="ft">
-    <button class="open" id="open"></button>
-    <button class="ico" id="settings"></button>
-    <button class="ico quit" id="quit"></button>
-  </div>
 </div>
 <script src="js/i18n.js"></script>
 <script src="js/core.js"></script>

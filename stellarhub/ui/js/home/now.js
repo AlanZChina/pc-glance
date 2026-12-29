@@ -22,9 +22,9 @@ const K = [
   { k: 'cpu', ic: 'cpu', n: t('Processor'), who: t('Using the processor'), cell: pct, f: v => num(v.cpu) ? v.cpu / 100 : null, warn: .75, bad: .92, model: () => short(comp('cpu').title),
     kv: v => { const b = v.board || {}; return [num(v.cpuTemp) && [Math.round(v.cpuTemp) + ' °C', t('Temperature')], num(v.cpuPower) && [Math.round(v.cpuPower) + ' W', t('Power')], num(v.clockBig) ? [ghz(v.clockBig), t('Big cores')] : num(v.cpuFreq) && [ghz(v.cpuFreq), t('Clock')], num(v.clockSmall) && [ghz(v.clockSmall), t('Small cores')], num(b.hot) && [b.hot + ' °C', t('Hottest core')], num(v.fanCpu) && [rpm(v.fanCpu), t('Fan')]]; } },
   { k: 'gpu', ic: 'gpu', n: t('Graphics'), who: t('Using the graphics card'), cell: pct, f: v => num(gv(v).gpu) ? gv(v).gpu / 100 : null, warn: .85, bad: .97, model: () => short(comp('gpu').title),
-    kv: v => { const g = gv(v); return [num(g.gpuTemp) && [Math.round(g.gpuTemp) + ' °C', t('Temperature')], num(g.gpuPower) && [Math.round(g.gpuPower) + (num(v.gpuLimit) ? ` / ${v.gpuLimit} W` : ' W'), t('Power')], num(g.gpuClock) && [ghz(g.gpuClock), t('Clock')], num(v.fanGpuRpm) ? [v.fanGpuRpm ? rpm(v.fanGpuRpm) : t('Resting'), t('Fan')] : num(g.fanGpu) && [Math.round(g.fanGpu) + '%', t('Fan')]]; } },
+    kv: v => { const g = gv(v); return [num(g.gpuTemp) && [Math.round(g.gpuTemp) + ' °C', t('Temperature')], num(g.gpuPower) && [Math.round(g.gpuPower) + (num(v.gpuLimit) ? ` / ${v.gpuLimit} W` : ' W'), t('Power')], num(g.gpuClock) && [ghz(g.gpuClock), t('Clock')], num(v.fanGpuRpm) ? [v.fanGpuRpm ? rpm(v.fanGpuRpm) : t('Idle'), t('Fan')] : num(g.fanGpu) && [Math.round(g.fanGpu) + '%', t('Fan')]]; } },
   { k: 'ram', ic: 'ram', n: t('Memory'), who: t('Using the memory'), cell: size, f: v => num(v.ram) && v.ramTotal ? v.ram / v.ramTotal : null, warn: .8, bad: .92, model: () => ramSpeed(),
-    kv: v => num(v.ram) ? [[gig(v.ram), t('In use')], [gig(Math.max(0, v.ramTotal - v.ram)), t('Free')], num(v.ramCommit) && num(v.ramCommitLimit) && [`${Math.round(v.ramCommit)} / ${Math.round(v.ramCommitLimit)}`, t('Asked for'), t('Memory the programs asked Windows for, and the most Windows can give. Close to the limit, programs start to fail.')], num(v.ramCache) && [gig(v.ramCache), t('Cache')]] : [] },
+    kv: v => num(v.ram) ? [[gig(v.ram), t('In use')], [gig(Math.max(0, v.ramTotal - v.ram)), t('Free')], num(v.ramCommit) && num(v.ramCommitLimit) && [`${Math.round(v.ramCommit)} / ${Math.round(v.ramCommitLimit)}`, t('Committed'), t('Memory the programs asked Windows for, and the most Windows can give. Close to the limit, programs start to fail.')], num(v.ramCache) && [gig(v.ramCache), t('Cache')]] : [] },
   { k: 'vram', ic: 'layers', n: t('Video memory'), who: t('Using the video memory'), cell: size, f: v => { const g = gv(v); return num(g.vram) && g.vramTotal ? g.vram / g.vramTotal : null; }, warn: .85, bad: .95, model: () => { const m = gv(T.v).gpuMemClock; return num(m) ? ghz(m) : ''; },
     kv: v => { const g = gv(v); return num(g.vram) ? [[gig(g.vram), t('In use')], [gig(Math.max(0, (g.vramTotal || 0) - g.vram)), t('Free')], num(v.gpuEnc) && [v.gpuEnc + '%', t('Encoding')], num(v.gpuDec) && [v.gpuDec + '%', t('Decoding')]] : []; } },
 ];
@@ -38,15 +38,15 @@ const seen = () => root && root.isConnected && state.view === 'home' && !documen
 /* ---- the sentence: the one thing worth knowing first ---- */
 const names = (k, n = 2) => { const l = (data || []).filter(g => g[k] > 0).sort((a, b) => b[k] - a[k]), tot = l.reduce((s, g) => s + g[k], 0); return l.slice(0, n).filter((g, i) => !i || g[k] > tot * .15).map(g => g.n); };
 function verdict(v) {
-  const g = gv(v), f = Object.fromEntries(K.map(m => { const h = (cards.find(c => c.m.k === m.k) || { h: [] }).h.slice(-3); return [m.k, h.length ? h.reduce((a, b) => a + b, 0) / h.length : m.f(v) ?? 0]; })), who = k => { const l = names(k); return l.length ? (l.length > 1 ? t('Mostly {a} and {b}.', { a: l[0], b: l[1] }) : t('Mostly {a}.', { a: l[0] })) : ''; };
-  if ((v.cpuTemp ?? 0) >= 95 || (g.gpuTemp ?? 0) >= 88) return ['bad', t('Running too hot'), t('Check that the fans turn and nothing covers the vents.')];
-  if (f.ram >= .92) return ['bad', t('Memory almost full'), `${who('ram')} ${t('Closing one of them will help right away.')}`, 'ram'];
-  if (f.cpu >= .9) return ['bad', t('Processor at its limit'), who('cpu'), 'cpu'];
-  if (f.vram >= .95) return ['warn', t('Video memory almost full'), who('vram'), 'vram'];
-  if (f.gpu >= .85) return ['warn', t('The graphics card is working hard'), who('gpu'), 'gpu'];
-  if (f.gpu >= .45 && f.gpu >= f.cpu) return ['busy', t('The graphics card is busy'), who('gpu'), 'gpu'];
-  if (f.cpu >= .4) return ['busy', t('The PC is fairly busy'), who('cpu'), 'cpu'];
-  return ['ok', t('Plenty of room'), t('Nothing is slowing the PC down.')];
+  const g = gv(v), f = Object.fromEntries(K.map(m => { const h = (cards.find(c => c.m.k === m.k) || { h: [] }).h.slice(-3); return [m.k, h.length ? h.reduce((a, b) => a + b, 0) / h.length : m.f(v) ?? 0]; })), who = k => { const l = names(k); return l.length ? (l.length > 1 ? t('{a} and {b} are using the most.', { a: l[0], b: l[1] }) : t('{a} is using the most.', { a: l[0] })) : ''; };
+  if ((v.cpuTemp ?? 0) >= 95 || (g.gpuTemp ?? 0) >= 88) return ['bad', t('Temperature too high'), t('Make sure the fans turn and the vents are clear.')];
+  if (f.ram >= .92) return ['bad', t('Memory is almost full'), `${who('ram')} ${t('Close what you don\'t need and it will feel faster.')}`, 'ram'];
+  if (f.cpu >= .9) return ['bad', t('The processor is at full load'), who('cpu'), 'cpu'];
+  if (f.vram >= .95) return ['warn', t('Video memory is almost full'), who('vram'), 'vram'];
+  if (f.gpu >= .85) return ['warn', t('The graphics card is at full load'), who('gpu'), 'gpu'];
+  if (f.gpu >= .45 && f.gpu >= f.cpu) return ['busy', t('The graphics card is at work'), who('gpu'), 'gpu'];
+  if (f.cpu >= .4) return ['busy', t('The processor is busy'), who('cpu'), 'cpu'];
+  return ['ok', t('Running smoothly'), t('Plenty of power to spare.')];
 }
 const RANK = { ok: 0, busy: 1, warn: 2, bad: 3 };
 let said = '', saidAt = 0, saidLv = 0, mine = 0;
@@ -85,7 +85,7 @@ function readCards() {
     const f = c.m.f(v), lv = lvOf(c.m, f);
     while (c.h.length < BARS - 1) c.h.push(f ?? 0); c.h.push(f ?? 0); if (c.h.length > BARS) c.h.shift();
     number(c, f); const kv = c.m.kv(v).filter(Boolean); put(c.s, kv.slice(0, c.room || 4).map(([a, b, x]) => `<span${x ? ` title="${x}"` : ''}><i>${b}</i><b>${a}</b></span>`).join('')); if (!K0 || !c.titled) { const md = c.m.model(); if (md) text(c.md, md); }
-    if (c.el.dataset.lv !== lv) c.el.dataset.lv = lv; text(c.wd, lv === 'bad' ? t('Almost full') : lv === 'warn' ? t('Getting tight') : t('Plenty left'));
+    if (c.el.dataset.lv !== lv) c.el.dataset.lv = lv; text(c.wd, lv === 'bad' ? t('Almost full') : lv === 'warn' ? t('Getting high') : t('Plenty left'));
     if (c.cores) drawCores(c, v); else { line(c, f ?? 0); c.bars.forEach((e, i) => { const x = c.h[i - (BARS - c.h.length)]; e.style.transform = `scaleY(${Math.max(.03, x || 0).toFixed(3)})`; }); }
   }
   if (eng) { /* the parts: how busy and how warm */
@@ -175,11 +175,21 @@ function paint(moved) {
   const at = new Map(order.map((k, i) => [k, i])); top.sort((a, b) => { const d = b.s - a.s; return Math.abs(d) < .16 * Math.max(a.s, b.s) && at.has(a.x.key) && at.has(b.x.key) ? at.get(a.x.key) - at.get(b.x.key) : d; }); order = top.map(q => q.x.key);
   const mineS = top.reduce((a, q) => a + q.s, 0), rest = Math.max(0, all - mineS), items = top.map(q => ({ a: Math.max(q.s, mineS * .012), q })); if (rest / all > .02) items.push({ a: Math.min(rest, mineS * .2), q: null });
   const o = []; lay(items, 0, 0, W, H, o); const keep = new Set();
+  /* blocks only glide when none of them would pass over another on the way; otherwise they take their new places at once */
+  const cross = (() => {
+    const l = o.map(([i, x, y, w, h]) => { const e = tiles.get(i.q ? i.q.x.key : '~'), b = [x, y, w - 6, h - 6]; return { a: e && e._p || b, b }; });
+    for (const f of [.25, .5, .75, 1]) {
+      const m = l.map(q => q.a.map((v, n) => v + (q.b[n] - v) * f));
+      for (let i = 0; i < m.length; i++) for (let j = i + 1; j < m.length; j++) { const p = m[i], q = m[j]; if (Math.min(p[0] + p[2], q[0] + q[2]) - Math.max(p[0], q[0]) > 3 && Math.min(p[1] + p[3], q[1] + q[3]) - Math.max(p[1], q[1]) > 3) return true; }
+    }
+    return false;
+  })();
+  box.classList.toggle('snap', cross);
   o.forEach(([i, x, y, w, h], n) => {
     const p = i.q && i.q.x, key = p ? p.key : '~'; keep.add(key); let e = tiles.get(key); const fresh = !e;
     if (!e) { e = document.createElement('div'); e.className = 'tl'; e.innerHTML = p ? `<span class="ti"></span><b></b><small></small><button class="tx" data-end aria-label="${t('Close {name}', { name: esc(p.n) })}" title="${t('Close {name}', { name: esc(p.n) })}">${ic('x')}</button>` : `<b>${t('Others')}</b><small></small>`; tiles.set(key, e); box.append(e); if (!still()) anim(e, [{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'none' }], { d: 320, fill: 'none' }); }
     w -= 6; h -= 6; const d = Math.min(w, h), nm = w > 84 && h > 66, vl = w > 46 && h > 44, s = Math.round(Math.max(18, Math.min(104, d * (nm ? .47 : .56)))), f = Math.max(12.5, Math.min(21, d * .118)), b = [x, y, w, h].map(z => z.toFixed(1)).join();
-    if (e._b !== b) { e._b = b; e.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;--s:${s}px;--f:${f.toFixed(1)}px`; } if (fresh) void e.offsetWidth; e._g = p;
+    if (e._b !== b) { if (cross && !fresh && !still()) anim(e, [{ opacity: .25 }, { opacity: 1 }], { d: 260, fill: 'none' }); e._b = b; e._p = [x, y, w, h]; e.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;--s:${s}px;--f:${f.toFixed(1)}px`; } if (fresh) void e.offsetWidth; e._g = p;
     const cl = 'tl ' + (!p ? 'z' : n < 1 ? 'a' : n < 4 ? 'b' : 'c') + (p && KEEP.test(p.exe) ? ' keep' : '') + (nm ? h > s + f * 2.7 + 34 ? ' w2' : '' : ' nn') + (vl ? '' : ' nv'); if (e.className !== cl) e.className = cl;
     const raw = p ? p[sel] : Math.max(0, used - l.filter(q => keep.has(q.x.key) || at.has(q.x.key)).reduce((a, q) => a + (keep.has(q.x.key) ? q.x[sel] : 0), 0)), pt = raw / full * 100;
     if (p) { const src = p.ic || icons.get(p.key); put($('.ti', e), src ? `<img src="${src}" alt="" draggable="false">` : `<i>${esc(p.n.slice(0, 1).toUpperCase())}</i>`); text($('b', e), p.n); e.title = `${p.n}${p.k > 1 ? ' · ' + t('{n} processes', { n: p.k }) : ''}`; }
@@ -197,7 +207,7 @@ async function poll() {
 }
 /* closing a program: asked at the foot of the blocks, which stand still meanwhile */
 function askEnd(e) {
-  askOff(); const g = e._g; if (!g) return; ask = g; e.classList.add('ask'); const q = $('.nw-q', root); q.innerHTML = `<span>${t('Close {name}? Anything not saved in it is lost.', { name: esc(g.n) })}</span><button class="btn sm danger" data-yes>${t('Close it')}</button><button class="btn sm sec" data-no>${t('Keep it')}</button>`; q.hidden = false; anim(q, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { d: 200 }); $('[data-no]', q).focus();
+  askOff(); const g = e._g; if (!g) return; ask = g; e.classList.add('ask'); const q = $('.nw-q', root); q.innerHTML = `<span>${t('Close {name}? Unsaved work in it will be lost.', { name: esc(g.n) })}</span><button class="btn sm danger" data-yes>${t('Close')}</button><button class="btn sm sec" data-no>${t('Cancel')}</button>`; q.hidden = false; anim(q, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { d: 200 }); $('[data-no]', q).focus();
 }
 const askOff = () => { ask = null; if (!root) return; $$('.tl.ask', root).forEach(e => e.classList.remove('ask')); $('.nw-q', root).hidden = true; };
 async function end() {
@@ -216,7 +226,7 @@ function miles() {
 }
 /* ---- fans and temperatures ---- */
 /* the names LibreHardwareMonitor gives a motherboard's sensors, in plain words; an unknown one keeps its own */
-const NAMES = [[/^fan( \d+)?$/i, m => (zh() ? '风扇' : 'Fan') + (m[1] || '')], [/^cpu (opt|optional)/i, () => t('Processor fan 2')], [/^cpu fan/i, () => t('Processor fan')], [/pump|aio/i, () => t('Pump')], [/^chipset fan|^pch fan/i, () => t('Chipset fan')], [/^(?:system|chassis|case|sys)[ _]*fan ?#?(\d*)/i, m => t('Case fan {n}', { n: m[1] }).trim()], [/^fan ?#?(\d+)/i, m => t('Fan {n}', { n: m[1] })],
+const NAMES = [[/^fan( \d+)?$/i, m => t('Fan') + (m[1] || '')], [/^cpu (opt|optional)/i, () => t('Processor fan 2')], [/^cpu fan/i, () => t('Processor fan')], [/pump|aio/i, () => t('Pump')], [/^chipset fan|^pch fan/i, () => t('Chipset fan')], [/^(?:system|chassis|case|sys)[ _]*fan ?#?(\d*)/i, m => t('Case fan {n}', { n: m[1] }).trim()], [/^fan ?#?(\d+)/i, m => t('Fan {n}', { n: m[1] })],
   [/^vrm|mos/i, () => t('VRM')], [/^(chipset|pch)/i, () => t('Chipset')], [/^(system|motherboard|mainboard)/i, () => t('Board')], [/^cpu socket/i, () => t('CPU socket')], [/^pcie/i, () => t('Card slot')], [/^m\.?2/i, () => t('M.2 slot')], [/^temperature ?#?(\d+)/i, m => t('Sensor {n}', { n: m[1] })]];
 const nice = n => { for (const [re, f] of NAMES) { const m = re.exec(n); if (m) return f(m); } return n; };
 const still = () => SH.effInt() === 'min' || state.lite;
@@ -242,9 +252,9 @@ function rows(box, els, n, html) { while (els.length > n) { const e = els.pop();
 function grid(n, w, h, foot) { let best = [1, 0]; for (let r = 1; r <= Math.min(3, n); r++) { const c = Math.ceil(n / r), s = Math.min((w - (c - 1) * 8) / c, (h - (r - 1) * 8) / r - foot); if (s > best[1] * 1.04) best = [r, s]; } const r = best[0], per = Array.from({ length: r }, (_, i) => Math.floor(n / r) + (i >= r - n % r ? 1 : 0)), gcd = (a, b) => b ? gcd(b, a % b) : a, L = per.reduce((a, b) => a * b / gcd(a, b), 1); return { L, span: per.flatMap(c => Array(c).fill(L / c)) }; }
 function readFans(v) {
   const box = $('.nw-fan', root), fb = $('.nf', box), tb = $('.nt', box), F = fans(v).slice(0, 12), Q = temps(v), none = !F.length && !Q.length && !SH.has('admin'), askA = SH.has('admin') && !state.admin && (!(v.board || {}).fans || !num(v.cpuTemp)), CT = SH.cpuTemp, askD = !askA && state.admin && !num(v.cpuTemp) && !!CT && CT.offering() && CT.status && CT.status.state === 'not_installed', askN = askA ? 'a' : askD ? 'd' : '';
-  if ((box.style.display === 'none') !== none) { box.style.display = none ? 'none' : ''; box.parentNode.style.gridTemplateColumns = none ? '1.42fr 1.24fr' : ''; } const ab = $('.nw-ask', box); if (ab.dataset.k !== askN) { ab.dataset.k = askN; ab.hidden = !askN; if (askN) ab.innerHTML = ic(askA ? 'shield' : 'download') + `<span><b>${askA ? t('Want the CPU temperature and all the fans?') : t('One free driver is missing for the CPU temperature')}</b><i>${askA ? t('Click here and choose Yes when Windows asks') : t('Click here to install it')}</i></span>`; } const no = !F.length; if (box.classList.contains('nofan') !== no) box.classList.toggle('nofan', no); text($('.nw-fn', box), no ? '' : t('Turns per minute'));
+  if ((box.style.display === 'none') !== none) { box.style.display = none ? 'none' : ''; box.parentNode.style.gridTemplateColumns = none ? '1.42fr 1.24fr' : ''; } const ab = $('.nw-ask', box); if (ab.dataset.k !== askN) { ab.dataset.k = askN; ab.hidden = !askN; if (askN) ab.innerHTML = ic(askA ? 'shield' : 'download') + `<span><b>${askA ? t('Show the CPU temperature and every fan') : t('The CPU temperature needs one free driver')}</b><i>${askA ? t('Click here, then choose Yes in the Windows prompt') : t('Click here to install it')}</i></span>`; } const no = !F.length; if (box.classList.contains('nofan') !== no) box.classList.toggle('nofan', no); text($('.nw-fn', box), no ? '' : t('Speed in rpm'));
   rows(fb, fanEls, F.length, '<div class="f"><span class="hw"></span><i></i></div>'); const gk = [F.length, fb.clientWidth, fb.clientHeight].join(); if (F.length && gk !== fanKey) { fanKey = gk; fb.classList.toggle('many', F.length > 5); const G = grid(F.length, fb.clientWidth, fb.clientHeight, 20); fb.style.gridTemplateColumns = `repeat(${G.L},minmax(0,1fr))`; fanEls.forEach((e, i) => { e.style.gridColumn = `span ${G.span[i]}`; }); }
-  F.forEach(([n, r, s, k], i) => { const e = fanEls[i], h = e.firstChild; text(e.lastChild, r > 0 || F.length > 5 ? n : `${n} · ${t('Resting')}`); if (!eng) return; const acc = k === 'gpuFan' && P0 && P0.G && P0.G.b ? P0.G.b.a : undefined; eng.part(h, engKind + k + acc, { t: k, o: { rpm: '0', accent: acc } }); eng.speed(h, [r]); eng.say(h, s); });
+  F.forEach(([n, r, s, k], i) => { const e = fanEls[i], h = e.firstChild; text(e.lastChild, r > 0 || F.length > 5 ? n : `${n} · ${t('Idle')}`); if (!eng) return; const acc = k === 'gpuFan' && P0 && P0.G && P0.G.b ? P0.G.b.a : undefined; eng.part(h, engKind + k + acc, { t: k, o: { rpm: '0', accent: acc } }); eng.speed(h, [r]); eng.say(h, s); });
   const cols = 5, room = (tb.clientHeight > 74 || no ? Math.max(1, Math.floor((tb.clientHeight + 7) / 44)) : 1) * cols; if (Q.length > room) Q.length = room; rows(tb, tempEls, Q.length, '<div class="q"><b></b><i></i></div>');
   Q.forEach(([n, x, w, h], i) => { const e = tempEls[i], lv = x >= h ? 'bad' : x >= w ? 'warn' : 'ok'; text(e.firstChild, Math.round(x) + '°'); text(e.lastChild, n); if (e.dataset.lv !== lv) e.dataset.lv = lv; });
 }
@@ -259,18 +269,18 @@ let peak = {}; try { peak = JSON.parse(localStorage.getItem('nw.peak') || '{}');
 function fastest(d) {
   if (d.pci) { const x = ({ 1: .25, 2: .5, 3: .985, 4: 1.969, 5: 3.938, 6: 7.56 })[d.pci[0]] * d.pci[1]; if (x) return t('up to {n} GB/s', { n: x.toFixed(1) }); }
   if (/sata/i.test(d.bus || '') && !d.ext && d.kind !== 'hdd') return t('up to {n} MB/s', { n: 600 }); const s = Math.max(d.read || 0, d.write || 0), k = d.name || d.n; if (s > (peak[k] || 0) * 1.03 && s > 5) { peak[k] = Math.round(s); try { localStorage.setItem('nw.peak', JSON.stringify(peak)); } catch { /* only for this session */ } }
-  return peak[k] > 5 ? t('fastest seen {n} MB/s', { n: peak[k] }) : '';
+  return peak[k] > 5 ? t('peak {n} MB/s', { n: peak[k] }) : '';
 }
 const WAVE = '<span class="wv"><svg viewBox="0 0 600 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12V6Q19 0 38 6T75 6T113 6T150 6T188 6T225 6T263 6T300 6T338 6T375 6T413 6T450 6T488 6T525 6T563 6T600 6V12Z"/></svg></span>';
 function readDisks(v) {
   const box = $('.nd', root), l = (v.disks && v.disks.length ? v.disks : num(v.diskTotal) && v.diskTotal ? [{ name: '', kind: '', temp: null, read: v.diskRead, write: v.diskWrite, vols: [{ l: SH.caps.os === 'windows' ? 'C' : '', used: v.diskUsed, total: v.diskTotal }] }] : []).slice(0, 8), n = l.length;
   if (box._n !== n) { box._n = n; box.style.gridTemplate = n < 3 ? `repeat(${n || 1},minmax(0,1fr))/minmax(0,1fr)` : `repeat(${Math.ceil(n / 2)},minmax(0,1fr))/repeat(2,minmax(0,1fr))`; } const each = box.clientHeight / Math.max(1, n < 3 ? n : Math.ceil(n / 2)), low = each < 118, tiny = each < 68; if (box.classList.contains('tiny') !== tiny) box.classList.toggle('tiny', tiny); if (box.classList.contains('low') !== low) box.classList.toggle('low', low);
-  rows(box, diskEls, n, `<div class="d"><span class="wt">${WAVE}</span><p class="a"><b></b><i></i></p><span class="hw"></span><p class="m"><b></b><i></i></p><p class="z"><i></i><em></em></p></div>`);
+  rows(box, diskEls, n, `<div class="d"><span class="wt">${WAVE}</span><p class="a"><b></b><i></i></p><span class="hw"></span><p class="m"><b></b><i></i><em></em></p><p class="z"><i></i><em></em></p></div>`);
   l.forEach((d, i) => {
     const e = diskEls[i], us = d.vols.reduce((a, x) => a + x.used, 0), to = d.vols.reduce((a, x) => a + x.total, 0) || 1, f = us / to, lv = f >= .95 ? 'bad' : f >= .88 ? 'warn' : 'ok', [a, m, z] = $$('p', e), on = d.read >= 1 || d.write >= 1, raw = (HW().disks || []).find(x => x.n === d.n), nm = raw && raw.name || d.name || '';
     if (n % 2 && n > 2 && i === n - 1) e.style.gridColumn = '1/-1'; else if (e.style.gridColumn) e.style.gridColumn = '';
-    text($('b', a), d.vols.map(x => x.l ? t('Drive {l}', { l: x.l }) : SH.sysDriveName()).join(' ')); text($('i', a), [kindOf(d), wire(d)].filter(Boolean).join(' · ')); text($('b', m), t('{x} left', { x: tb(to - us) })); text($('i', m), t('{n}% full', { n: Math.round(f * 100) }));
-    text($('i', z), d.read >= .1 || d.write >= .1 ? t('reads {a} · writes {b} MB/s', { a: mbs(d.read), b: mbs(d.write) }) : t('Resting')); text($('em', z), fastest(d)); const w = `translateY(${((1 - Math.min(1, f)) * 100).toFixed(1)}%)`; if (e._w !== w) { e._w = w; $('.wt', e).style.transform = w; } if (e.classList.contains('go') !== on) e.classList.toggle('go', on); const rw = d.read >= .1 || d.write >= .1; if (e.classList.contains('rw') !== rw) e.classList.toggle('rw', rw); if (e.dataset.lv !== lv) e.dataset.lv = lv; e.title = [nm, kindOf(d), wire(d)].filter(Boolean).join(' · ');
+    text($('b', a), d.vols.map(x => x.l ? t('Drive {l}', { l: x.l }) : SH.sysDriveName()).join(' ')); text($('i', a), [kindOf(d), wire(d)].filter(Boolean).join(' · ')); text($('b', m), t('{x} free', { x: tb(to - us) })); text($('i', m), t('of {x}', { x: tb(to) })); text($('em', m), t('{n}% used', { n: Math.round(f * 100) }));
+    text($('i', z), d.read >= .1 || d.write >= .1 ? t('reads {a} · writes {b} MB/s', { a: mbs(d.read), b: mbs(d.write) }) : t('Idle')); text($('em', z), fastest(d)); const w = `translateY(${((1 - Math.min(1, f)) * 100).toFixed(1)}%)`; if (e._w !== w) { e._w = w; $('.wt', e).style.transform = w; } if (e.classList.contains('go') !== on) e.classList.toggle('go', on); const rw = d.read >= .1 || d.write >= .1; if (e.classList.contains('rw') !== rw) e.classList.toggle('rw', rw); if (e.dataset.lv !== lv) e.dataset.lv = lv; e.title = [nm, kindOf(d), wire(d)].filter(Boolean).join(' · ');
     if (eng && K0) { const b = K0.diskOf(nm); const sh = shape(d), h = $('.hw', e); if (h.dataset.s !== sh) h.dataset.s = sh; eng.part(h, engKind + sh + nm, { t: shape(d), o: { b, m: K0.short(nm, b).replace(/ \d{4}$/, ''), light: !!b && b.id === 'greatwall' } }); }
   });
 }
@@ -284,11 +294,11 @@ function readStrip(v) {
   const at = ping === null ? 0 : ping < 50 ? ping / 50 / 3 : ping < 120 ? (1 + (ping - 50) / 70) / 3 : Math.min(.985, (2 + (ping - 120) / 180) / 3);
   put($('.nw-strip', root), [
     cell('net', t('Network speed'), num(v.link) ? t(v.linkWifi ? 'Wi-Fi link {n} Mb/s' : 'Cable link {n} Mb/s', { n: v.link }) : '', num(v.down) ? `<span>↓ ${mbs(v.down)}</span> <span>↑ ${mbs(v.up ?? 0)}</span> <em>Mb/s</em>` : '—', num(v.link) && num(v.down) ? bar((v.down + (v.up || 0)) / v.link) : ''),
-    cell('ping', t('Latency'), ping === null ? '' : ping < 50 ? t('Quick, under 50 is good') : ping < 120 ? t('Fine, under 50 is better') : t('Slow, games will stutter'), ping === null ? '—' : `${Math.round(ping)} <em>ms</em>`, ping === null ? '' : `<span class="sc"><u></u><u></u><u></u><s style="left:${(at * 100).toFixed(1)}%"></s></span>`),
-    cell('kwh', t('Electricity today'), w ? t('{n} kWh a day at this rate', { n: rate.toFixed(1) }) : '', `${now >= 10 ? now.toFixed(1) : now.toFixed(2)} <em>${t('kWh')}</em>`, w ? bar(now / Math.max(rate, now, .1)) : ''),
-    cell('up', t('Been on for'), num(v.battery) ? t('Battery {n}%', { n: v.battery }) : num(v.uptime) && v.uptime > 7 * 86400 ? t('A restart would do it good') : '', num(v.uptime) ? SH.fmtUptime(v.uptime) : '—'),
+    cell('ping', t('Latency'), ping === null ? '' : ping < 50 ? t('Fast') : ping < 120 ? t('Normal') : t('Slow, games may lag'), ping === null ? '—' : `${Math.round(ping)} <em>ms</em>`, ping === null ? '' : `<span class="sc"><u></u><u></u><u></u><s style="left:${(at * 100).toFixed(1)}%"></s></span>`),
+    cell('kwh', t('Electricity today'), w ? t('About {n} kWh a day', { n: rate.toFixed(1) }) : '', `${now >= 10 ? now.toFixed(1) : now.toFixed(2)} <em>${t('kWh')}</em>`, w ? bar(now / Math.max(rate, now, .1)) : ''),
+    cell('up', t('Up time'), num(v.battery) ? t('Battery {n}%', { n: v.battery }) : num(v.uptime) && v.uptime > 7 * 86400 ? t('Time for a restart') : '', num(v.uptime) ? SH.fmtUptime(v.uptime) : '—'),
     cell('proc', t('Running'), '', num(v.procs) ? t('{n} processes', { n: SH.fmtInt(v.procs) }) : '—'),
-    ...PENDS.filter(([, go]) => SH.has(go)).map(([k, go, tab, n, f, none]) => { const e = P[k]; return cell(k, n(), '', e ? e.n ? f(e.n) : none() : t('Have a look'), '', ` data-go="${go}" data-tab="${tab}"`); }),
+    ...PENDS.filter(([, go]) => SH.has(go)).map(([k, go, tab, n, f, none]) => { const e = P[k]; return cell(k, n(), '', e ? e.n ? f(e.n) : none() : t('Check now'), '', ` data-go="${go}" data-tab="${tab}"`); }),
   ].join(''));
 }
 function readRest() { if (!root || !seen()) return; const v = T.v; try { readFans(v); readDisks(v); readStrip(v); } catch (e) { if (!restT) { restT = 1; console.error(e); } } }
@@ -302,29 +312,30 @@ function enter(first) {
 }
 const runUp = c => { if (!root || !c.wait) return; c.wait = false; const f = c.m.f(T.v), x = c.x; c.x = 0; if (x !== null && x !== undefined) number(c, f); };
 /* every part turns into place in its own cell */
-function partsIn() { if (!eng || still()) return; let i = 0; for (const e of $$('.hw', root)) if (eng.m.has(e)) eng.enter(e, i++ * .045); }
+function partsIn() { if (!eng || still()) return; let i = 0; for (const e of $$('.hw', root)) if (eng.m.has(e)) eng.enter(e, i++ * .045, 1.1, .8); }
 function mount(wrap, ctx) {
   const l = list(); if (!l.some(m => m.k === sel)) sel = 'cpu'; document.documentElement.dataset.home = 'now'; fanEls = []; tempEls = []; diskEls = []; fanKey = ''; restT = 0; said = ''; saidAt = 0; saidLv = 0; mine = 0; data = null; ask = null; tiles = new Map(); order = []; made = '';
   wrap.innerHTML = `<div class="nw" style="--n:${l.length}"><div class="nw-say" data-lv="ok"><h1>${t('One moment…')}</h1><p> </p></div>
     <div class="nw-m" role="tablist">${l.map(m => `<div class="nw-g pan${m.k === sel ? ' on' : ''}" role="tab" tabindex="0" aria-selected="${m.k === sel}" data-k="${m.k}"><span class="nw-t">${m.n}<em></em></span><span class="${m.k === 'ram' ? 'hws' : 'hw'}"></span><span class="nw-v"><b>—</b><span class="nw-s"> </span></span><span class="nw-ft">${m.k === 'cpu' ? '<span class="nw-cores"></span>' : `<span class="nw-l">${t('The last minute')}<em></em></span><span class="nw-bars">${'<u></u>'.repeat(BARS)}</span><span class="nw-ln" aria-hidden="true"><svg viewBox="0 0 ${(200 * (PTS - 1) / (PTS - 2)).toFixed(2)} 44" preserveAspectRatio="none"><path class="f"/><path class="l"/></svg></span>`}</span></div>`).join('')}</div>
-    <div class="nw-low"><div class="nw-list pan" data-k="${sel}"><h4><span class="nw-who">${K.find(m => m.k === sel).who}</span><em>${t('The larger the block, the more it takes')}</em><span class="nw-seg">${l.map(m => `<button data-k="${m.k}" class="${m.k === sel ? 'on' : ''}">${m.k === 'vram' ? t('VRAM') : m.n}</button>`).join('')}</span></h4><div class="nw-tm"></div><div class="nw-none">${t('Looking…')}</div><div class="nw-q" hidden></div></div>
+    <div class="nw-low"><div class="nw-list pan" data-k="${sel}"><h4><span class="nw-who">${K.find(m => m.k === sel).who}</span><em>${t('Bigger block, more in use')}</em><span class="nw-seg">${l.map(m => `<button data-k="${m.k}" class="${m.k === sel ? 'on' : ''}">${/^(zh|tw|ja|ko)$/.test(SH.i18n.lang) ? m.k === 'vram' ? t('VRAM') : m.n : m.k.toUpperCase()}</button>`).join('')}</span></h4><div class="nw-tm"></div><div class="nw-none">${t('Looking…')}</div><div class="nw-q" hidden></div></div>
       <div class="nw-fan pan"><h4 class="hf"><span>${t('Fans')}</span><em class="nw-fn"></em></h4><div class="nf"></div><h4 class="ht"><span>${t('Temperatures')}</span></h4><div class="nt"></div><button class="nw-ask" hidden></button></div>
-      <div class="nw-dsk pan"><h4><span>${t('Your disks')}</span><em>${t('The water shows how full each one is')}</em></h4><div class="nd"></div></div></div>
+      <div class="nw-dsk pan"><h4><span>${t('Your disks')}</span><em>${t('The water level is the space in use')}</em></h4><div class="nd"></div></div></div>
     <div class="nw-strip pan"></div></div>`;
   root = wrap.firstChild; cards = $$('.nw-g', root).map(el => ({ el, m: K.find(x => x.k === el.dataset.k), b: $('.nw-v>b', el), s: $('.nw-s', el), md: $('.nw-t em', el), wd: $('.nw-l em', el), hw: $('.hw,.hws', el), cores: $('.nw-cores', el), bars: $$('.nw-bars u', el), h: [], pts: [], svg: $('.nw-ln svg', el), path: $('.nw-ln .l', el), fill: $('.nw-ln .f', el), first: true, wait: true }));
   for (const c of cards) {
     /* a short wait, so crossing a card on the way to another does not flip the blocks */
     c.el.addEventListener('pointerenter', () => { clearTimeout(hotT); hotT = setTimeout(() => { mine = Date.now(); pick(c.m.k); }, 220); }); c.el.addEventListener('pointerleave', () => clearTimeout(hotT));
-    c.el.addEventListener('focus', () => { mine = Date.now(); pick(c.m.k); }); c.el.addEventListener('click', () => { mine = Date.now(); pick(c.m.k); if (eng) eng.sweep(c.hw); });
+    c.el.addEventListener('focus', () => { mine = Date.now(); pick(c.m.k); }); c.el.addEventListener('click', () => { mine = Date.now(); pick(c.m.k); });
   }
-  root.addEventListener('click', e => { const g = e.target.closest('.nw-strip [data-go]'); if (g) return SH.go(g.dataset.go, { tab: g.dataset.tab }); const ak = e.target.closest('.nw-ask'); if (ak) return ak.dataset.k === 'd' ? SH.cpuTemp.install() : SH.askAdminAlways && SH.askAdminAlways(); const h = e.target.closest('.nw-seg [data-k]'); if (h) { mine = Date.now(); return pick(h.dataset.k); } if (e.target.closest('[data-yes]')) return end(); if (e.target.closest('[data-no]')) return askOff(); const r = e.target.closest('[data-end]'); if (r) askEnd(r.closest('.tl')); });
+  root.addEventListener('pointermove', e => { if (eng && e.pointerType === 'mouse') { const n = performance.now(); if (n - lookAt > 30) { lookAt = n; eng.look(e.clientX, e.clientY); } } }, { passive: true }); root.addEventListener('pointerleave', () => { if (eng) eng.rest(); });
+  root.addEventListener('click', e => { if (eng) { const c = e.target.closest('.nw-g,.nf .f,.nd .d'); if (c) $$('.hw', c).forEach((h, i) => { eng.swing(h, i * .06); eng.sweep(h); }); } const g = e.target.closest('.nw-strip [data-go]'); if (g) return SH.go(g.dataset.go, { tab: g.dataset.tab }); const ak = e.target.closest('.nw-ask'); if (ak) return ak.dataset.k === 'd' ? SH.cpuTemp.install() : SH.askAdminAlways && SH.askAdminAlways(); const h = e.target.closest('.nw-seg [data-k]'); if (h) { mine = Date.now(); return pick(h.dataset.k); } if (e.target.closest('[data-yes]')) return end(); if (e.target.closest('[data-no]')) return askOff(); const r = e.target.closest('[data-end]'); if (r) askEnd(r.closest('.tl')); });
   root.addEventListener('keydown', e => { if (e.key === 'Escape' && ask) { e.stopPropagation(); askOff(); } const i = cards.findIndex(c => c.el === document.activeElement); if (i >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { cards[(i + (e.key === 'ArrowRight' ? 1 : cards.length - 1)) % cards.length].el.focus(); e.preventDefault(); } });
   if (ro) ro.disconnect(); ro = new ResizeObserver(() => { if (!root) return; room(); fanKey = ''; readRest(); if (data && !ask) paint(true); }); for (const e of ['.nw-tm', '.nf', '.nw-v', '.nd']) ro.observe($(e, root));   /* another style or density moves things without a window resize */
   const intro = !!(ctx && ctx.intro), show = intro && !shown && want() === '3d' && !still() && SH.hwShow; if (show) { shown = true; root.classList.add('hush'); }
   first3d = show ? () => SH.hwShow({ eng, root, cards, parts: P0, fans: () => fanEls, disks: () => diskEls, zh: zh(), esc, reveal: () => { if (root) root.classList.remove('hush'); }, done: () => { if (root) cards.forEach(runUp); } }) : partsIn;
   room(); off = T.on(readCards); build(); readCards(); poll(); if (show) setTimeout(() => { if (root && first3d) { first3d = null; root.classList.remove('hush'); enter(true); } }, 6000); else enter(intro);
 }
-let ro = null, shown = false;
+let ro = null, shown = false, lookAt = 0;
 function unmount() { if (ro) ro.disconnect(); ro = null; clearTimeout(timer); clearTimeout(hotT); if (typeof off === 'function') off(); off = null; if (eng) eng.dispose(); eng = null; engKind = ''; root = null; cards = []; tiles = new Map(); delete document.documentElement.dataset.home; }
 const awake = () => { if (eng) { eng.still = still(); eng.play(state.view === 'home' && !document.hidden); } };
 SH.on('view', d => { if (!root) return; awake(); if (d && d.to === 'home') { readCards(); poll(); } }); document.addEventListener('visibilitychange', () => { if (root) { awake(); if (!document.hidden) { readCards(); poll(); } } });

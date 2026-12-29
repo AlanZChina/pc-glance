@@ -334,7 +334,7 @@ function scene(env, model, o) {
   const s = new THREE.Scene(); s.environment = env; const g = new THREE.Group(); g.add(model); g.rotation.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0); s.add(g);
   const k = new THREE.DirectionalLight(0xffffff, 1.5); k.position.set(-3, 6, 6); s.add(k); const f = new THREE.DirectionalLight(0xdfe8ff, .5); f.position.set(5, 1, 4); s.add(f);
   const loose = []; g.traverse(x => { if (x.userData.loose) loose.push([x, x.parent]); }); loose.forEach(([x]) => x.removeFromParent()); /* 光晕不算大小 */ const bb = new THREE.Box3().setFromObject(g); loose.forEach(([x, q]) => q.add(x)); const c = bb.getCenter(V(0, 0, 0)), z = bb.getSize(V(0, 0, 0)); g.position.sub(c); if (o.shadow !== 0) { const w = shadow(z.x * 1.12, Math.max(z.z, .6) * 1.5, o.shadow ?? .3); w.position.y = -z.y / 2 - .04; s.add(w); }
-  return { s, g, cam: new THREE.PerspectiveCamera(o.fov ?? 24, 1, .1, 100), size: z, pad: o.pad ?? 1.1, up: o.up ?? .16, drop: o.drop, model, spin: (model.userData.spin || []).map(m => ({ m, rpm: 0 })), bx: g.rotation.x, by: g.rotation.y, gx: o.gx ?? .12 + Math.random() * .1 };
+  return { s, g, cam: new THREE.PerspectiveCamera(o.fov ?? 24, 1, .1, 100), size: z, pad: o.pad ?? 1.1, up: o.up ?? .16, drop: o.drop, model, spin: (model.userData.spin || []).map(m => ({ m, rpm: 0 })), bx: g.rotation.x, by: g.rotation.y, gx: o.gx ?? -.62 };
 }
 function aim(i, w, h) {
   const a = i.cam.aspect = w / h, t = Math.tan(i.cam.fov * PI / 360), d = Math.max(i.size.y * i.pad / 2 / t, i.size.x * i.pad / 2 / t / a) + i.size.z / 2, m = Math.hypot(i.size.x, i.size.y, i.size.z);
@@ -359,7 +359,7 @@ export class Stage {
 /* ---------- 一块画布一个场景：桌面小组件用。没有东西在动就不画 ---------- */
 export class Solo {
   constructor(canvas, make, o = {}) {
-    this.canvas = canvas; this.r = engine(canvas, o); this.r.setScissorTest(false); this.env = studio(this.r); this.i = scene(this.env, make(), { sway: 0, up: .1, ...o }); this.at = this.i.model.userData.at || {}; this.rx = this.ry = this.tx = this.ty = 0; this.near = ''; this.t0 = 0; this.dirty = true; this.al = 1; this.frames = 0; this.big = new Map();
+    this.canvas = canvas; this.r = engine(canvas, o); this.r.setScissorTest(false); this.env = studio(this.r); this.i = scene(this.env, make(), { sway: 0, up: .1, ry: 0, rx: 0, ...o }); this.at = this.i.model.userData.at || {}; this.rx = this.ry = this.tx = this.ty = 0; this.near = ''; this.t0 = 0; this.dirty = true; this.al = 1; this.frames = 0; this.big = new Map();
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!this.dead && o.lost) o.lost(); });
   }
   size(w, h, k) { this.r.setPixelRatio(k); this.r.setSize(w, h, false); this.w = w; this.h = h; this.dirty = true; }
@@ -383,8 +383,10 @@ export class Solo {
 /* ---------- 格子：一格一个零件，各有自己的小画布。没动的不重画：全都不动时一帧也不画 ---------- */
 const kept = m => Object.values(TX).includes(m) || m === SH;
 function free(o) { o.traverse(x => { if (x.geometry) x.geometry.dispose(); for (const m of [].concat(x.material || [])) { for (const k of ['map', 'bumpMap', 'roughnessMap']) if (m[k] && !kept(m[k])) m[k].dispose(); m.dispose(); } }); }
-const MAKE = { cpu, gpu, ram, vram, caseFan, gpuFan, pump, nvme, sata, hdd35, hdd, reader, stick }, disk = { ry: -.32, rx: -.42, pad: 1.12 }, fan = { ry: -.26, rx: .14, pad: 1.03 };
-const VIEW = { cpu: { ry: .42, rx: -.62, pad: 1.1 }, gpu: { ry: .32, rx: .56, pad: 1 }, ram: { ry: -.24, rx: .1, pad: 1.08 }, vram: { ry: .34, rx: -.55, pad: 1.1 }, caseFan: fan, gpuFan: fan, pump: { ...fan, pad: 1 }, nvme: { ry: -.32, rx: -.5, pad: 1.1 }, sata: disk, hdd35: disk, hdd: disk, reader: disk, stick: disk };
+const MAKE = { cpu, gpu, ram, vram, caseFan, gpuFan, pump, nvme, sata, hdd35, hdd, reader, stick };
+/* at rest every part faces the viewer squarely; it only turns when the page opens, on a click and with the mouse */
+const front = pad => ({ ry: 0, rx: 0, up: .035, drop: -.015, pad });
+const VIEW = { cpu: front(1.16), gpu: front(1.04), ram: front(1.06), vram: front(1.16), caseFan: front(1.1), gpuFan: front(1.1), pump: front(1.06), nvme: front(1.08), sata: front(1.12), hdd35: front(1.12), hdd: front(1.12), reader: front(1.12), stick: front(1.1) };
 export class Cells {
   constructor(o = {}) {
     this.o = o; this.c = mk(16, 16); this.r = engine(this.c, o); this.r.setPixelRatio(1); this.env = studio(this.r); this.m = new Map(); this.q = []; this.on = true; this.fps = o.fps ?? 30; this.still = false; this.last = 0; this.id = 0; this.W = this.H = 0; this.frames = 0;
@@ -395,13 +397,13 @@ export class Cells {
   set(el, key, make, o = {}) {
     let i = this.m.get(el); if (i && i.key === key) return i; const rpm = i && i.rpm; if (i) this.drop(el);
     const c = mk(1, 1); c.className = 'hwc'; el.append(c); i = { el, key, make, o, c, x: c.getContext('2d'), rx: 0, ry: 0, tx: 0, ty: 0, rpm, dirty: true, ready: false }; this.m.set(el, i); this.q.push(i); this.ro.observe(el);
-    i.in = e => { i.tx = (e.offsetY / el.clientHeight - .5) * .5; i.ty = (e.offsetX / el.clientWidth - .5) * .8; this.wake(); }; i.out = () => { i.tx = i.ty = 0; this.wake(); }; i.go = () => this.sweep(el); el.addEventListener('pointermove', i.in); el.addEventListener('pointerleave', i.out); el.addEventListener('pointerenter', i.go); this.wake(); return i;
+    i.go = () => this.sweep(el); el.addEventListener('pointerenter', i.go); this.wake(); return i;
   }
   part(el, key, spec) { return this.set(el, key, () => MAKE[spec.t](spec.o), VIEW[spec.t]); }
   /* 开场：画布先借给大舞台，按大尺寸画；演完还回自己的格子 */
   lend(el, box, w, h) { const i = this.m.get(el); if (!i) return null; i.fix = [w, h]; this.quick = true; box.append(i.c); this.pack = true; this.wake(); return i.c; }
   back(el) { const i = this.m.get(el); if (!i || !i.fix) return; i.fix = null; this.quick = false; i.c.style.cssText = ''; el.append(i.c); this.pack = true; this.wake(); }
-  drop(el) { const i = this.m.get(el); if (!i) return; this.m.delete(el); this.q = this.q.filter(x => x !== i); this.ro.unobserve(el); el.removeEventListener('pointermove', i.in); el.removeEventListener('pointerleave', i.out); el.removeEventListener('pointerenter', i.go); i.c.remove(); if (i.s) free(i.s); this.pack = true; }
+  drop(el) { const i = this.m.get(el); if (!i) return; this.m.delete(el); this.q = this.q.filter(x => x !== i); this.ro.unobserve(el); el.removeEventListener('pointerenter', i.go); i.c.remove(); if (i.s) free(i.s); this.pack = true; }
   speed(el, list) { const i = this.m.get(el); if (!i) return; i.rpm = list; if (i.spin) { i.spin.forEach((s, n) => { s.rpm = list[n] ?? list[0] ?? 0; }); this.wake(); } }
   say(el, t) { const i = this.m.get(el); if (!i) return; i.txt = t; if (i.ready && i.model.userData.say && i.model.userData.say(t)) { i.dirty = true; this.wake(); } }
   fill(el, f, c) { const i = this.m.get(el); if (!i) return; i.lv = [f, c]; const k = Math.round(f * 200) + '/' + c; if (i.ready && i.lk !== k) { i.lk = k; i.model.userData.fill(f, c); i.dirty = true; this.wake(); } }
@@ -409,7 +411,20 @@ export class Cells {
   data(el, d) { const i = this.m.get(el); if (!i) return; i.d = d; if (i.ready && i.model.userData.set) { if (i.model.userData.set(d)) i.dirty = true; this.wake(); } }
   sweep(el, delay = 0) { const i = this.m.get(el); if (!i || this.still || i.sw !== undefined && i.sw < 1) return; i.sw = -delay; this.wake(); }
   /* 出场：从背面转过来，由小变大 */
-  enter(el, delay = 0, d = 1.05) { const i = this.m.get(el); if (!i || this.still) return; i.t0 = -delay; i.td = d; this.wake(); }
+  enter(el, delay = 0, d = 1.05, turn = 3.6) { const i = this.m.get(el); if (!i || this.still) return; i.t0 = -delay; i.td = d; i.tu = turn; this.wake(); }
+  /* the mouse moved: the part under it turns towards it, the others a little; a moment later all of them face front again */
+  look(x, y) {
+    if (this.still || !this.on) return; clearTimeout(this.lookT); const W = innerWidth, H = innerHeight, c = v => Math.max(-1, Math.min(1, v));
+    for (const i of this.m.values()) {
+      if (i.fix || !i.ready) continue; const b = i.el.getBoundingClientRect(); if (!b.width) continue;
+      const dx = x - b.left - b.width / 2, dy = y - b.top - b.height / 2, near = Math.abs(dx) < b.width / 2 && Math.abs(dy) < b.height / 2;
+      i.ty = near ? c(dx / b.width * 2) * .42 : c(dx / W * 1.6) * .16; i.tx = near ? c(dy / b.height * 2) * .3 : c(dy / H * 1.6) * .1;
+    }
+    this.lookT = setTimeout(() => this.rest(), 1500); this.wake();
+  }
+  rest() { clearTimeout(this.lookT); for (const i of this.m.values()) i.tx = i.ty = 0; this.wake(); }
+  /* a click: one small swing to the side and back */
+  swing(el, delay = 0) { const i = this.m.get(el); if (!i || this.still) return; i.wg = -delay; this.wake(); }
   has(el) { const i = this.m.get(el); return !!(i && i.ready); }
   play(on) { this.on = on; if (on) this.wake(); }
   wake() { if (!this.id && this.on && !this.dead) this.id = requestAnimationFrame(t => this.tick(t)); }
@@ -428,13 +443,14 @@ export class Cells {
       if (!this.still && i.spin.some(s => (s.m.userData.rpm ?? s.rpm) > 0)) { spun(i, dt); go = more = true; } if (!this.still && i.model.userData.tick) { more = true; i.al = (i.al ?? 1) + dt; if (i.al >= 1 / 19) { alive(i, Math.min(.12, i.al)); i.al = 0; go = true; } }
       const e = 1 - Math.exp(-dt * 9), a = (i.tx - i.rx) * e, b = (i.ty - i.ry) * e; if (Math.abs(i.tx - i.rx) + Math.abs(i.ty - i.ry) > .002) { i.rx += a; i.ry += b; go = more = true; }
       let gx = 0, gk = .5; if (i.sw !== undefined && i.sw < 1) { i.sw += dt / 1.15; go = more = true; const q = Math.max(0, Math.min(1, i.sw)); if (i.sw > 0 && q < 1) { gx = -1.3 + 2.6 * q; gk = .5 + 1.1 * Math.sin(q * PI); } }
-      let ry = 0, k = 1; if (i.t0 !== undefined) { i.t0 += dt; go = more = true; const q = Math.max(0, Math.min(1, i.t0 / i.td)), z = 1 - Math.pow(1 - q, 4); ry = (1 - z) * -3.6; k = .35 + .65 * z; i.g.visible = i.t0 > 0; if (q >= 1) i.t0 = undefined; }
+      let ry = 0, k = 1; if (i.t0 !== undefined) { i.t0 += dt; go = more = true; const q = Math.max(0, Math.min(1, i.t0 / i.td)), z = 1 - Math.pow(1 - q, 4); ry = (1 - z) * -i.tu; k = i.tu > 2 ? .35 + .65 * z : .86 + .14 * z; i.g.visible = i.t0 > 0; if (q >= 1) i.t0 = undefined; }
+      if (i.wg !== undefined) { i.wg += dt; go = more = true; const q = i.wg / 1.3; if (q >= 1) i.wg = undefined; else if (q > 0) ry += Math.sin(q * TAU * 1.25) * .5 * (1 - q) * (1 - q); }
       if (go) { i.g.rotation.x = i.bx + i.rx; i.g.rotation.y = i.by + i.ry + ry; i.g.scale.setScalar(k); l.push([i, gx, gk]); }
     }
-    for (const [i, gx, gk] of l) { const y = this.H - i.ay - i.h; aim(i, i.w, i.h); lit(i, gx, gk); this.r.setViewport(i.ax, y, i.w, i.h); this.r.setScissor(i.ax, y, i.w, i.h); this.r.render(i.s, i.cam); }
+    for (const [i, gx, gk] of l) { const y = this.H - i.ay - i.h; aim(i, i.w, i.h); lit(i, gx + (i.g.rotation.y - i.by) * .5, gk * (i.sw < 1 ? 1 : .35 + Math.min(.65, Math.abs(i.g.rotation.y) * 2.4 + Math.abs(i.g.rotation.x) * 2))); this.r.setViewport(i.ax, y, i.w, i.h); this.r.setScissor(i.ax, y, i.w, i.h); this.r.render(i.s, i.cam); }
     for (const [i] of l) { i.x.globalCompositeOperation = 'copy'; i.x.drawImage(this.c, i.ax, i.ay, i.w, i.h, 0, 0, i.w, i.h); } if (l.length) this.frames++;
     if (more) this.wake(); else this.last = 0;
   }
-  dispose() { this.dead = true; cancelAnimationFrame(this.id); for (const el of [...this.m.keys()]) this.drop(el); this.ro.disconnect(); this.env.dispose(); this.r.dispose(); this.r.forceContextLoss(); }
+  dispose() { this.dead = true; clearTimeout(this.lookT); cancelAnimationFrame(this.id); for (const el of [...this.m.keys()]) this.drop(el); this.ro.disconnect(); this.env.dispose(); this.r.dispose(); this.r.forceContextLoss(); }
 }
 export { logo, THREE, slab, rr, box, mesh, mat, decal, decalAt, say, hole, shadow, V };

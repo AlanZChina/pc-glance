@@ -15,7 +15,7 @@ import os
 import sys
 import threading
 
-CODES = ("en", "es", "pt", "it", "fr", "zh", "ja", "ru", "uk", "vi")
+CODES = ("en", "es", "pt", "it", "fr", "zh", "ja", "ru", "uk", "vi", "id", "ms", "th", "ko", "tw", "de", "tr", "pl")
 _lock = threading.Lock()
 _lang = None
 _dict = {}
@@ -99,14 +99,22 @@ def _read_bundle(base, lang):
     return merged
 
 
+def code_of(tag):
+    """A Windows or browser language tag ("zh-Hant-TW", "id-ID") as one of CODES; Traditional Chinese is "tw"."""
+    parts = str(tag).lower().replace("_", "-").split("-")
+    code = {"in": "id"}.get(parts[0], parts[0])
+    if code == "zh" and {"tw", "hk", "mo", "hant"} & set(parts[1:]):
+        code = "tw"
+    return code if code in CODES else "en"
+
+
 def windows_language():
     """Two-letter code of the Windows display language, if StellarHub has it; otherwise English."""
     try:
         buf = ctypes.create_unicode_buffer(85)
         lcid = ctypes.windll.kernel32.GetUserDefaultUILanguage()
         if ctypes.windll.kernel32.LCIDToLocaleName(lcid, buf, 85, 0):
-            code = buf.value.split("-")[0].lower()
-            return code if code in CODES else "en"
+            return code_of(buf.value)
     except Exception:
         pass
     return "en"

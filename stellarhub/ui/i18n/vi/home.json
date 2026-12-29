@@ -111,5 +111,18 @@
   "shared with the system": "dùng chung với hệ thống",
   "Looks for program updates. Nothing changes: you review each result.": "Tìm bản cập nhật chương trình. Không thay đổi gì cả: bạn xem lại từng kết quả.",
   "Check everything: program updates": "Kiểm tra tất cả: cập nhật chương trình",
-  "Disks, temperatures and free space over time": "Ổ đĩa, nhiệt độ và dung lượng trống theo thời gian"
+  "Disks, temperatures and free space over time": "Ổ đĩa, nhiệt độ và dung lượng trống theo thời gian",
+  "Is the PC busy, and which programs are using it.": "Máy có đang bận không và chương trình nào đang dùng máy.",
+  "Using the processor": "Đang dùng bộ xử lý",
+  "Using the graphics card": "Đang dùng card đồ họa",
+  "Using the memory": "Đang dùng bộ nhớ",
+  "Using the video memory": "Đang dùng bộ nhớ video",
+  "One moment…": "Chờ một chút…",
+  "Looking…": "Đang tìm…",
+  "{n} processes": "{n} tiến trình",
+  "Close it": "Đóng",
+  "Keep it": "Giữ lại",
+  "{name} is closed.": "Đã đóng {name}.",
+  "Electricity today": "Điện hôm nay",
+  "kWh": "kWh"
 }

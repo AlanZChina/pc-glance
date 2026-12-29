@@ -28,10 +28,12 @@ const STATS = {
   disk: { n: t('Disk'), ic: 'ssd', h: 'diskRead', max: 0, val: v => [ok(v.diskRead) ? Math.round(v.diskRead + v.diskWrite) : '—', 'MB/s'], hot: () => false },
 };
 SH.WIDGET_STATS = STATS;
-const DEF = { widgetStats: ['cpu', 'gpu', 'gpuTemp', 'ram', 'down', 'ping'], widgetLayout: 'grid', widgetMode: 'full' };
+/* the network speed, both ways, is always part of it, before the latency */
+const withNet = l => { const o = l.filter(k => STATS[k] && k !== 'down' && k !== 'up'), i = o.indexOf('ping'); o.splice(i < 0 ? o.length : i, 0, 'down', 'up'); return o; };
+const DEF = { widgetStats: ['cpu', 'gpu', 'gpuTemp', 'ram', 'down', 'up', 'ping'], widgetLayout: 'grid', widgetMode: 'full' };
 /* window size for the layout and number of stats */
 SH.widgetSize = conf => {
-  const n = Math.max(1, (conf.widgetStats || DEF.widgetStats).filter(k => STATS[k]).length), L = conf.widgetLayout || 'grid';
+  const n = Math.max(1, withNet(conf.widgetStats || DEF.widgetStats).length), L = conf.widgetLayout || 'grid';
   if (conf.widgetMode === 'mini') return { w: 46 + n * 96 + 84, h: 38 };
   if (SH.skins) return SH.skins.size(conf); /* the large version is a skin */
   if (L === 'row') return { w: Math.min(900, 24 + n * 112 + (n - 1) * 6), h: 132 };
@@ -47,7 +49,7 @@ function build(conf) {
   if (st.theme) root.dataset.theme = st.theme;
   SH.applyMode({ noEngine: true });  /* light or dark and the toned accents, as in the main window (core.js) */
   if (st.intensity) root.style.setProperty('--f', SH.FACT[st.intensity]);
-  const keys = st.widgetStats.filter(k => STATS[k]);
+  const keys = withNet(st.widgetStats);
   const mini = st.widgetMode === 'mini';
   const w = $('#w'); w.className = 'w pywebview-drag-region ' + (mini ? 'M-mini' : 'L-' + (st.widgetLayout || 'grid'));
   const sb = $('#sizeBtn'); sb.title = mini ? t('Large version') : t('Small version');

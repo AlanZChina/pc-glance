@@ -111,5 +111,18 @@
   "shared with the system": "システムと共有",
   "Looks for program updates. Nothing changes: you review each result.": "プログラムの更新を探します。何も変更しません。結果はひとつずつ確認できます。",
   "Check everything: program updates": "すべてチェック：プログラムの更新",
-  "Disks, temperatures and free space over time": "ディスク、温度、空き容量の推移"
+  "Disks, temperatures and free space over time": "ディスク、温度、空き容量の推移",
+  "Is the PC busy, and which programs are using it.": "PC の負荷と、それを使っているプログラムを表示します。",
+  "Using the processor": "プロセッサーを使用中",
+  "Using the graphics card": "グラフィックカードを使用中",
+  "Using the memory": "メモリーを使用中",
+  "Using the video memory": "ビデオメモリーを使用中",
+  "One moment…": "少々お待ちください…",
+  "Looking…": "確認中…",
+  "{n} processes": "{n} プロセス",
+  "Close it": "閉じる",
+  "Keep it": "閉じない",
+  "{name} is closed.": "{name} を閉じました。",
+  "Electricity today": "今日の電力量",
+  "kWh": "kWh"
 }

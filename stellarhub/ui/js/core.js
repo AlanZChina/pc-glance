@@ -23,7 +23,7 @@ const DEFAULTS = {
   stars: true, camera: true, parallax: true, homeVariant: 'now', adminHints: true, trayOnClose: true,
   startWithWindows: false, autoUpdate: true, autoUpdateFeatures: true, skipVersion: '', language: 'auto', density: 'comfortable',
   sounds: true, soundVolume: .4, soundUi: true, soundAlerts: true, soundTasks: true, soundSystem: true,
-  widgetStats: ['cpu', 'gpu', 'gpuTemp', 'ram', 'down', 'ping'], widgetLayout: 'grid',
+  widgetStats: ['cpu', 'gpu', 'gpuTemp', 'ram', 'down', 'up', 'ping'], widgetLayout: 'grid',
   starCount: 400, starSpeed: 1.5, starBright: 1.2, widgetMode: 'full', widgetWasOpen: false, alwaysAdmin: false, twinkle: true, shooting: true, nebula: 1, animSpeed: 1, panelAlpha: 1.75, corners: 'mid',
   countUp: true, startView: 'home', quickActions: true, confirmDanger: true, teleRate: '1000', measurePing: true, lastView: 'home', batterySaver: true, lightMode: 'auto', registryCleaner: false,
   /* analyses (Storage's scan, Super Optimizer's analysis, Privacy's check, Program Updater's searches) run only when the
@@ -117,13 +117,13 @@ const GONE = new Set(['monitor', 'monitor.health', 'drivers', 'hangar', 'privacy
 const KEEP = { tools: ['list'], updater: ['overview'], remover: ['programs'], storage: ['map', 'largest'], optimizer: ['clean'] };
 const GROUPS = [
   { id: 'soft', name: 'Software', icon: 'apps', items: [
-    ['tools', 'list', 'Recommended', 'Free open-source tools from GitHub. New ones are looked for every week.'],
+    ['tools', 'list', 'Recommended', 'Free open-source tools, picked by hand from GitHub.'],
     ['updater', 'overview', 'Updates', 'See which of your programs have a new version.'],
     ['remover', 'programs', 'Uninstall', 'Remove a program together with what it leaves behind.']] },
   { id: 'clean', name: 'Cleanup', icon: 'broom', items: [
-    ['optimizer', 'clean', 'Clear junk', 'Temporary files and caches. Nothing is deleted before you have seen it.'],
-    ['storage', 'map', 'What fills the disk', 'What takes up your drive: the bigger the block, the more it takes.'],
-    ['storage', 'largest', 'Largest files', 'What takes up your drive: the bigger the block, the more it takes.']] },
+    ['optimizer', 'clean', 'Clear junk', 'Temporary files and caches. You see everything before it is deleted.'],
+    ['storage', 'map', 'Disk usage', 'See what takes up your drive. Bigger block, more space.'],
+    ['storage', 'largest', 'Largest files', 'See what takes up your drive. Bigger block, more space.']] },
 ];
 const groupOf = id => GROUPS.find(g => g.items.some(x => x[0] === id));
 const has = key => !GONE.has(key) && capsHas(caps, key);
@@ -877,7 +877,7 @@ const MODS0 = [
     tabs: [['programs', 'Programs'], ['batch', 'Batch'], ['watch', 'Watched install'], ['quarantine', 'Quarantine'], ['history', 'History']] },
   { id: 'updater', name: 'Program Updater', icon: 'updater', desc: 'Programs, Windows, Store and components up to date, in a single queue.',
     tabs: [['overview', 'Overview'], ['apps', 'Programs'], ['windows', 'Windows'], ['store', 'Store'], ['runtimes', 'Components'], ['dev', 'Development']] },
-  { id: 'tools', name: 'Recommended software', icon: 'apps', real: true, desc: 'Free open-source tools from GitHub. New ones are looked for every week.', tabs: [['list', 'Recommended']] },
+  { id: 'tools', name: 'Recommended software', icon: 'apps', real: true, desc: 'Free open-source tools, picked by hand from GitHub.', tabs: [['list', 'Recommended']] },
   { id: 'hangar', name: 'App Hangar', icon: 'hangar', real: true, desc: 'Pick the apps you want and install them all at once.',
     tabs: [['catalog', 'Catalog'], ['kits', 'Kits'], ['queue', 'Queue'], ['history', 'History']] },
   { id: 'storage', name: 'Space used', icon: 'storage', desc: 'What every folder on your drives takes up, on a map you can explore.',
@@ -1604,3 +1604,6 @@ Object.assign(SH, {
   path: pathKit,
 });
 })();
+/* the focus ring is for the keyboard: a window that opens or a dialog that takes the focus by itself shows none */
+addEventListener('keydown', e => { if (/^(Tab|Arrow|Home|End|Page)/.test(e.key)) document.documentElement.classList.add('keys-on'); }, true);
+addEventListener('pointerdown', () => document.documentElement.classList.remove('keys-on'), true);

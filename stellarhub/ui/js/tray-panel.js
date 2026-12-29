@@ -1,5 +1,5 @@
-/* StellarHub · the panel that opens with a left click on the tray icon (a right click shows Windows' menu).
-   Live numbers, every module one click away, quick actions, open and quit. It hides when it loses focus. */
+/* StellarHub · the panel that comes up while the mouse rests on the tray icon (a click opens the main window, a right click
+   shows Windows' menu). Live numbers, the network in both directions, quick actions. It goes when the mouse leaves. */
 'use strict';
 (() => {
 const { $, $$, anim, EASE, ic, state } = SH;
@@ -28,15 +28,13 @@ function fitLabels() {
 function build() {
   $('#vit').innerHTML = VITALS.map(([k, n]) => `<div class="vt" data-k="${k}"><span>${n}</span><b>—</b><div class="bar"><u></u></div></div>`).join('');
   fitLabels(); if (document.fonts) document.fonts.ready.then(fitLabels);  /* measured again in the interface's font */
-  const mods = SH.GROUPS.map(g => ({ id: g.items[0][0], name: t(g.name), icon: g.icon }));
-  $('#capL').textContent = t('Open');
-  $('#mods').innerHTML = mods.map(m => `<button data-m="${m.id}" title="${m.name}" aria-label="${m.name}">${ic(m.icon)}</button>`).join('');
+  $('#net').innerHTML = [['down', SH.tc('widget', 'Download'), 'download'], ['up', t('Upload'), 'upload']].map(([k, n, i]) => `<div class="nt" data-k="${k}">${ic(i)}<span>${n}</span><b>—</b></div>`).join('');
+  $('#top').title = t('Open StellarHub');
   $('#qa').innerHTML = [
     ['widget', 'monitor', t('Always-on-top widget'), '<span class="toggle" id="wTog"><i></i></span>'],
     ['soft', 'apps', t('Software'), ''],
     ['clean', 'broom', t('Cleanup'), ''],
   ].map(([a, i, n, extra]) => `<button data-a="${a}">${ic(i)}<span>${n}</span>${extra}</button>`).join('');
-  $('#open').innerHTML = `${ic('home')}${t('Open StellarHub')}`;
   $('#settings').innerHTML = ic('gear'); $('#settings').title = t('Settings');
   $('#quit').innerHTML = ic('power'); $('#quit').title = t('Quit StellarHub');
 }
@@ -59,6 +57,9 @@ function paint(v) {
   });
 }
 SH.tele.on(paint);
+/* the last figures stay while the engine measures again */
+function net(v) { for (const k of ['down', 'up']) { const b = $(`.nt[data-k="${k}"] b`), x = v[k]; if (b && ok(x)) { const h = `${x >= 100 ? Math.round(x) : SH.fmt1(x)}<small>Mb/s</small>`; if (b.innerHTML !== h) b.innerHTML = h; } } }
+SH.tele.on(net);
 
 async function refreshState() {
   const info = await SH.call('info'); const admin = !!(info && info.admin);
@@ -70,18 +71,14 @@ async function refreshState() {
 /* called by Python every time the panel is shown */
 SH.panelShown = () => {
   /* its sound once the settings are read again (they may have changed in the main window); visible: the window is being shown */
-  SH.lookChanged().then(() => SH.sound('panel_open', { visible: true })); refreshState(); paint(SH.tele.v);
+  SH.lookChanged().then(() => SH.sound('panel_open', { visible: true })); refreshState(); paint(SH.tele.v); net(SH.tele.v);
   const p = $('#p');
   anim(p, [{ opacity: 0, transform: 'translate3d(0,14px,0) scale(.97)' }, { opacity: 1, transform: 'none' }], { d: 380, e: EASE.spring });
-  $$('.vt, .mods button, .qa button, .ft > *', p).forEach((el, i) =>
+  $$('.vt, .nt, .qa button', p).forEach((el, i) =>
     anim(el, [{ opacity: 0, transform: 'translate3d(0,6px,0)' }, { opacity: 1, transform: 'none' }], { d: 320, delay: 40 + i * 14, e: EASE.spring }));
 };
 
 const go = (mod, tab) => SH.call('panel_go', mod, tab || null);
-document.addEventListener('mouseover', e => {
-  const b = e.target.closest('.mods button'); const cap = $('#capM');
-  cap.textContent = b ? b.getAttribute('aria-label') : '';
-});
 /* sounds (js/sounds.js is not loaded here): the main window's rules in small. hover on the module buttons, the quick
    actions and Open; hover_soft on the small icons (Settings, Quit); only when the pointer comes in from outside with a
    real mouse movement. A click on a module, a quick action, Open or Settings plays click before the panel hides (the
@@ -93,14 +90,13 @@ document.addEventListener('pointerover', e => {
   const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
   if (e.relatedTarget && b.contains(e.relatedTarget)) return;
   if (performance.now() - movedAt > 60) return;
-  SH.sound(b.matches('.ft .ico') ? 'hover_soft' : 'hover', { visible: true });
+  SH.sound(b.matches('.hd .ico') ? 'hover_soft' : 'hover', { visible: true });
 }, { passive: true });
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (b && !b.disabled && e.isTrusted && e.detail > 0 && b.id !== 'quit' && b.dataset.a !== 'widget' && b.dataset.a !== 'profile') SH.sound('click', { visible: true });
 }, true);
 document.addEventListener('click', e => {
-  const m = e.target.closest('.mods button'); if (m) { go(m.dataset.m); return; }
   const a = e.target.closest('.qa button');
   if (a) {
     const act = a.dataset.a;
@@ -126,7 +122,7 @@ document.addEventListener('click', e => {
     if (act === 'clean') go('optimizer', 'clean');
     return;
   }
-  if (e.target.closest('#open')) { SH.call('panel_go', null, null); return; }
+  if (e.target.closest('#top')) { SH.call('panel_go', null, null); return; }
   if (e.target.closest('#settings')) { SH.call('panel_go', 'settings', null); return; }
   if (e.target.closest('#quit')) SH.call('quit');
 });
@@ -145,7 +141,7 @@ SH.lookChanged = async () => { await SH.loadSettings(); applyLook(); };
 (async () => {
   await SH.loadSettings();
   applyLook();
-  build(); paint(SH.tele.v); refreshState();
+  build(); paint(SH.tele.v); net(SH.tele.v); refreshState();
   const st = state.settings; if (st.sounds !== false && +st.soundVolume > 0) SH.sound.preload(['hover', 'hover_soft', 'click']);
 })();
 })();

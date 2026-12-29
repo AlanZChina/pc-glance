@@ -1,0 +1,19 @@
+{
+  "Mode": "모드",
+  "Match Windows": "Windows와 동일",
+  "Light": "밝게",
+  "Dark": "어둡게",
+  "Match Windows follows the light or dark setting in Windows, and changes with it.": "'Windows와 동일'을 선택하면 Windows의 밝은 모드 또는 어두운 모드 설정을 따르며, Windows 설정이 바뀌면 함께 바뀝니다.",
+  "In light mode, colors are drawn a little deeper so text stays easy to read.": "밝은 모드에서는 텍스트가 잘 읽히도록 색을 조금 더 진하게 표시합니다.",
+  "Constellations": "별자리",
+  "Light mode uses a calm daylight sky. The moving stars come back in dark mode.": "밝은 모드에서는 차분한 낮 하늘을 사용합니다. 움직이는 별은 어두운 모드에서 다시 나타납니다.",
+  "Switch to light mode": "밝은 모드로 전환",
+  "Switch to dark mode": "어두운 모드로 전환",
+  "Match the light or dark setting of Windows": "Windows의 밝은 모드 또는 어두운 모드 설정 따르기",
+  "Star chart": "성도",
+  "Dawn": "새벽",
+  "Zenith": "천정",
+  "Each theme has a light and a dark version. In light mode they are {a}, {b} and {c}.": "각 테마에는 밝은 버전과 어두운 버전이 있습니다. 밝은 모드에서는 {a}, {b}, {c}입니다.",
+  "Each theme has a light and a dark version. In dark mode they are {a}, {b} and {c}.": "각 테마에는 밝은 버전과 어두운 버전이 있습니다. 어두운 모드에서는 {a}, {b}, {c}입니다.",
+  "Star figures and chart lines drawn behind the panels.": "패널 뒤에 그려지는 별자리 그림과 성도 선입니다."
+}

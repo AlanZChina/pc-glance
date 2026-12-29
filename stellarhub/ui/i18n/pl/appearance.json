@@ -1,0 +1,19 @@
+{
+  "Mode": "Tryb",
+  "Match Windows": "Jak w Windows",
+  "Light": "Jasny",
+  "Dark": "Ciemny",
+  "Match Windows follows the light or dark setting in Windows, and changes with it.": "Opcja Jak w Windows używa jasnego lub ciemnego ustawienia systemu Windows i zmienia się razem z nim.",
+  "In light mode, colors are drawn a little deeper so text stays easy to read.": "W trybie jasnym kolory są nieco ciemniejsze, by tekst był łatwy do odczytania.",
+  "Constellations": "Gwiazdozbiory",
+  "Light mode uses a calm daylight sky. The moving stars come back in dark mode.": "Tryb jasny pokazuje spokojne, dzienne niebo. Ruchome gwiazdy wracają w trybie ciemnym.",
+  "Switch to light mode": "Przełącz na tryb jasny",
+  "Switch to dark mode": "Przełącz na tryb ciemny",
+  "Match the light or dark setting of Windows": "Dopasuj do jasnego lub ciemnego ustawienia Windows",
+  "Star chart": "Mapa nieba",
+  "Dawn": "Świt",
+  "Zenith": "Zenit",
+  "Each theme has a light and a dark version. In light mode they are {a}, {b} and {c}.": "Każdy motyw ma wersję jasną i ciemną. W trybie jasnym są to: {a}, {b} i {c}.",
+  "Each theme has a light and a dark version. In dark mode they are {a}, {b} and {c}.": "Każdy motyw ma wersję jasną i ciemną. W trybie ciemnym są to: {a}, {b} i {c}.",
+  "Star figures and chart lines drawn behind the panels.": "Figury gwiazdozbiorów i linie mapy nieba rysowane za panelami."
+}
