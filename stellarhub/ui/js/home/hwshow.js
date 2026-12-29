@@ -1,6 +1,6 @@
 /* StellarHub (modified version, GPL-3.0) · the opening of the 3D look: the parts of this PC, found by themselves, come up
    one kind after another in the middle of the page and then fly to their own places on Home (js/home/now.js). The first
-   time it takes its time; after that it is quick. A click, a key or the wheel ends it at once. */
+   time after an install or update it takes its time; after that it is quick. A click, a key or the wheel ends it at once. */
 'use strict';
 (() => {
 const { $, $$, EASE } = SH, t = SH.t;
@@ -24,7 +24,7 @@ function spots(a, W, H) {
   const rows = n > 4 && W / H < 2.4 ? 2 : 1, per = Math.ceil(n / rows), w = Math.min(W * .92 / per, h / rows * 1.55); return a.els.map((_, i) => { const r = i / per | 0, k = Math.min(per, n - r * per); return { x: W / 2 + (i % per - k / 2) * w, y: top + r * h / rows, w, h: h / rows }; });
 }
 SH.hwShow = o => {
-  const { eng, root, reveal, done } = o; let first = true; try { first = !localStorage.getItem('nw.show'); localStorage.setItem('nw.show', '1'); } catch { /* always the long one */ }
+  const { eng, root, reveal, done } = o; let first = true; try { first = localStorage.getItem('nw.show') !== String(SH.state.edition || 1); localStorage.setItem('nw.show', (SH.state.edition || 1)); } catch { /* always the long one */ }
   const A = acts(o); if (!A.length) { reveal(); return done(); }
   const T = first ? { hold: 800, each: 60, spin: 1, dock: 520, gap: 170, fly: 760 } : { hold: 360, each: 26, spin: .55, dock: 340, gap: 90, fly: 560 }, box = document.createElement('div'); box.className = 'nw-show'; box.innerHTML = '<div class="nws"></div><div class="nwc"><small></small><b></b><i></i></div>'; root.append(box);
   const stage = box.firstChild, cap = box.lastChild, out = new Map(), wait = ms => new Promise(r => setTimeout(r, ms)), EV = ['pointerdown', 'keydown', 'wheel']; let over = false, shown = false;

@@ -342,7 +342,18 @@ function aim(i, w, h) {
 }
 const lit = (i, x = 0, k = .5) => GL.value.set(i.gx + x, Math.hypot(i.size.x, i.size.y) * .5, k, 0);
 const alive = (i, dt) => i.model.userData.tick ? i.model.userData.tick(dt) : false;
-const spun = (i, dt) => { for (const s of i.spin) s.m.rotation.z -= (s.m.userData.rpm ?? s.rpm) / 60 * TAU * dt * .22; }; /* 真转速按比例放慢到眼睛看得清 */
+/* Fans. How fast one is drawn turning follows the average of its last 30 seconds and changes gently, so it always runs evenly.
+   turns: rpm -> turns per second on screen; slow enough that no blade passes the next one between two pictures (that looks like stutter) */
+export const turns = rpm => rpm > 0 ? Math.min(.85, .2 + .65 * rpm / 3200) : 0;
+const raw = s => s.m.userData.rpm ?? s.rpm ?? 0, spins = i => i.spin.some(s => raw(s) > 0 || s.v > .004);
+function spun(i, dt) {
+  for (const s of i.spin) {
+    const r = raw(s), h = s.h ??= []; s.c = (s.c ?? 1) + dt; if (r > 0 && !h.some(x => x > 0)) { h.length = 0; s.c = 1; } if (s.c >= 1) { s.c = 0; h.push(r); if (h.length > 30) h.shift(); }
+    const to = turns(h.reduce((a, x) => a + x, 0) / h.length); s.v = s.v === undefined ? to : s.v + (to - s.v) * (1 - Math.exp(-dt / 3)); s.m.rotation.z -= s.v * TAU * dt;
+  }
+}
+/* left alone, every part keeps moving a little: a slow look to each side */
+const swayY = (t, k) => Math.sin(t * .95 + k) * .13, swayX = (t, k) => Math.sin(t * .7 + k * 1.7) * .045;
 function engine(canvas, o) { const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: !!o.keep, powerPreference: 'low-power' }); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = o.exposure ?? .92; r.setScissorTest(true); return r; }
 export class Stage {
   constructor(canvas, o = {}) { const r = this.r = engine(canvas, { keep: 1, ...o }); r.setPixelRatio(o.dpr ?? Math.min(2, devicePixelRatio)); this.env = studio(r); this.items = []; this.t = 0; }
@@ -359,26 +370,30 @@ export class Stage {
 /* ---------- 一块画布一个场景：桌面小组件用。没有东西在动就不画 ---------- */
 export class Solo {
   constructor(canvas, make, o = {}) {
-    this.canvas = canvas; this.r = engine(canvas, o); this.r.setScissorTest(false); this.env = studio(this.r); this.i = scene(this.env, make(), { sway: 0, up: .1, ry: 0, rx: 0, ...o }); this.at = this.i.model.userData.at || {}; this.rx = this.ry = this.tx = this.ty = 0; this.near = ''; this.t0 = 0; this.dirty = true; this.al = 1; this.frames = 0; this.big = new Map();
+    this.canvas = canvas; this.r = engine(canvas, o); this.r.setScissorTest(false); this.env = studio(this.r); this.i = scene(this.env, make(), { sway: 0, up: .1, ry: 0, rx: 0, ...o }); this.time = 0; this.turn = Object.entries(this.i.model.userData.turn || {}).map(([k, m], n) => ({ k, m, n: n * 1.4, bx: m.rotation.x, by: m.rotation.y, rx: 0, ry: 0, w: 1 })); this.hold = this.turn.length > 0; this.at = this.i.model.userData.at || {}; this.rx = this.ry = this.tx = this.ty = 0; this.near = ''; this.t0 = 0; this.dirty = true; this.al = 1; this.frames = 0; this.big = new Map();
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!this.dead && o.lost) o.lost(); });
   }
   size(w, h, k) { this.r.setPixelRatio(k); this.r.setSize(w, h, false); this.w = w; this.h = h; this.dirty = true; }
   set(d) { if (this.i.model.userData.set(d)) this.dirty = true; }
-  lean(x, y) { this.tx = x * .34; this.ty = y * .5; }
+  /* hold: the stand itself never moves, only the part under the pointer turns, and far */
+  lean(x, y) { this.tx = x * (this.hold ? 1.1 : .34); this.ty = y * (this.hold ? 2.1 : .5); }
   sweep() { if (!(this.sw < 1)) this.sw = 0; }
   frame(dt, still) {
     if (!this.w || this.dead) return; const i = this.i; let go = this.dirty, gx = 0, gk = .5, ry = 0, k = 1; this.dirty = false;
     if (!still) {
-      if (i.spin.some(s => (s.m.userData.rpm ?? s.rpm) > 0)) { spun(i, dt); go = true; } this.al += dt; if (i.model.userData.tick && this.al >= 1 / 20) { alive(i, Math.min(.12, this.al)); this.al = 0; go = true; }
-      const e = 1 - Math.exp(-dt * 8); if (Math.abs(this.tx - this.rx) + Math.abs(this.ty - this.ry) > .001) { this.rx += (this.tx - this.rx) * e; this.ry += (this.ty - this.ry) * e; go = true; }
+      if (spins(i)) { spun(i, dt); go = true; } this.al += dt; if (i.model.userData.tick && this.al >= 1 / 20) { alive(i, Math.min(.12, this.al)); this.al = 0; go = true; }
+      const e = 1 - Math.exp(-dt * 8); if (!this.hold && Math.abs(this.tx - this.rx) + Math.abs(this.ty - this.ry) > .001) { this.rx += (this.tx - this.rx) * e; this.ry += (this.ty - this.ry) * e; go = true; }
       if (this.sw < 1) { this.sw += dt / 1.2; const q = Math.min(1, this.sw); gx = -1.3 + 2.6 * q; gk = .5 + 1.1 * Math.sin(q * PI); go = true; } if (this.t0 < 1) { this.t0 += dt / 1.05; const z = 1 - Math.pow(1 - Math.min(1, this.t0), 4); ry = (1 - z) * -1.5; k = .55 + .45 * z; go = true; }
       for (const [n, m] of Object.entries(this.at)) { if (!m.isObject3D) continue; if (!this.big.has(m)) this.big.set(m, [m.scale.x, 1]); const b = this.big.get(m), to = n === this.near ? 1.055 : 1; if (Math.abs(b[1] - to) > .001) { b[1] += (to - b[1]) * e; m.scale.setScalar(b[0] * b[1]); go = true; } }
     }
-    /* left alone, it looks a little to each side now and then and comes back to the front */
-    if (!still && !this.tx && !this.ty) { this.nod = (this.nod || 0) + dt; if (this.nod > 9) { const q = Math.min(1, (this.nod - 9) / 4); ry += .14 * Math.sin(q * 2 * PI) * Math.sin(q * PI); go = true; if (q === 1) this.nod = 0; } } else this.nod = 0;
+    if (!still) {
+      this.time += dt; go = true; const e = 1 - Math.exp(-dt * 7);
+      if (this.hold) { for (const p of this.turn) { const on = p.k === this.near; p.rx += ((on ? this.tx : 0) - p.rx) * e; p.ry += ((on ? this.ty : 0) - p.ry) * e; p.w += ((on ? 0 : 1) - p.w) * e; p.m.rotation.x = p.bx + p.rx + swayX(this.time, p.n) * p.w; p.m.rotation.y = p.by + p.ry + ry + swayY(this.time, p.n) * p.w; } ry = 0; k = 1; }
+      else { this.free = (this.free ?? 1) + ((this.tx || this.ty ? 0 : 1) - (this.free ?? 1)) * e; ry += swayY(this.time, 0) * .5 * this.free; }
+    }
     /* without animations the levels still go to where the figures are, at once */
     if (still && go) for (let n = 0; n < 4; n++) alive(i, 1);
-    if (!go) return; i.g.rotation.x = i.bx + this.rx; i.g.rotation.y = i.by + this.ry + ry; i.g.scale.setScalar(k); aim(i, this.w, this.h); lit(i, gx, gk); this.r.render(i.s, i.cam); this.frames++;
+    if (!go) return; i.g.rotation.x = i.bx + this.rx; i.g.rotation.y = i.by + this.ry + ry; i.g.scale.setScalar(k); if (i.model.userData.sync) i.model.userData.sync(); aim(i, this.w, this.h); lit(i, gx, gk); this.r.render(i.s, i.cam); this.frames++;
   }
   dispose() { if (this.dead) return; this.dead = true; free(this.i.s); this.env.dispose(); this.r.dispose(); this.r.forceContextLoss(); }
 }
@@ -398,14 +413,14 @@ export class Cells {
   dpr() { return this.px ? 1 / this.px : Math.min(this.o.dpr ?? 2, devicePixelRatio || 1); }
   /* make() 搭模型：排着队一个一个搭，页面不会卡住 */
   set(el, key, make, o = {}) {
-    let i = this.m.get(el); if (i && i.key === key) return i; const rpm = i && i.rpm; if (i) this.drop(el);
+    let i = this.m.get(el); if (i && i.key === key) { i.next = null; return i; } if (i && i.fix) { i.next = [key, make, o]; return i; } /* out in the opening show: changed when it is back */ const rpm = i && i.rpm; if (i) this.drop(el);
     const c = mk(1, 1); c.className = 'hwc'; el.append(c); i = { el, key, make, o, c, x: c.getContext('2d'), rx: 0, ry: 0, tx: 0, ty: 0, rpm, dirty: true, ready: false }; this.m.set(el, i); this.q.push(i); this.ro.observe(el);
     i.go = () => this.sweep(el); el.addEventListener('pointerenter', i.go); this.wake(); return i;
   }
   part(el, key, spec) { return this.set(el, key, () => MAKE[spec.t](spec.o), VIEW[spec.t]); }
   /* 开场：画布先借给大舞台，按大尺寸画；演完还回自己的格子 */
   lend(el, box, w, h) { const i = this.m.get(el); if (!i) return null; i.fix = [w, h]; this.quick = true; box.append(i.c); this.pack = true; this.wake(); return i.c; }
-  back(el) { const i = this.m.get(el); if (!i || !i.fix) return; i.fix = null; this.quick = false; i.c.style.cssText = ''; el.append(i.c); this.pack = true; this.wake(); }
+  back(el) { const i = this.m.get(el); if (!i || !i.fix) return; i.fix = null; this.quick = false; i.c.style.cssText = ''; el.append(i.c); this.pack = true; this.wake(); if (i.next) this.set(el, ...i.next); }
   drop(el) { const i = this.m.get(el); if (!i) return; this.m.delete(el); this.q = this.q.filter(x => x !== i); this.ro.unobserve(el); el.removeEventListener('pointerenter', i.go); i.c.remove(); if (i.s) free(i.s); this.pack = true; }
   speed(el, list) { const i = this.m.get(el); if (!i) return; i.rpm = list; if (i.spin) { i.spin.forEach((s, n) => { s.rpm = list[n] ?? list[0] ?? 0; }); this.wake(); } }
   say(el, t) { const i = this.m.get(el); if (!i) return; i.txt = t; if (i.ready && i.model.userData.say && i.model.userData.say(t)) { i.dirty = true; this.wake(); } }
@@ -420,14 +435,12 @@ export class Cells {
     if (this.still || !this.on) return; const W = innerWidth, H = innerHeight, c = v => Math.max(-1, Math.min(1, v)); this.busy = performance.now();
     for (const i of this.m.values()) {
       if (i.fix || !i.ready) continue; const b = (i.card || (i.card = i.el.closest('.nw-g,.f,.d') || i.el)).getBoundingClientRect(); if (!b.width) continue;
-      const dx = x - b.left - b.width / 2, dy = y - b.top - b.height / 2, near = Math.abs(dx) < b.width / 2 && Math.abs(dy) < b.height / 2;
-      i.ty = near ? c(dx / b.width * 2) * .42 : c(dx / W * 1.6) * .1; i.tx = near ? c(dy / b.height * 2) * .26 : c(dy / H * 1.6) * .06;
+      const dx = x - b.left - b.width / 2, dy = y - b.top - b.height / 2, near = i.near = Math.abs(dx) < b.width / 2 && Math.abs(dy) < b.height / 2;
+      i.ty = near ? c(dx / b.width * 2) * .55 : c(dx / W * 1.6) * .1; i.tx = near ? c(dy / b.height * 2) * .32 : c(dy / H * 1.6) * .06;
     }
     this.wake();
   }
-  /* saving power (on battery): the fans and lights only run while somebody is using the page */
-  idle() { return this.calm && performance.now() - (this.busy || 0) > 5000; }
-  rest() { for (const i of this.m.values()) i.tx = i.ty = 0; this.wake(); }
+  rest() { for (const i of this.m.values()) { i.tx = i.ty = 0; i.near = false; } this.wake(); }
   /* a click: one small swing to the side and back */
   swing(el, delay = 0) { const i = this.m.get(el); if (!i || this.still) return; i.wg = -delay; this.wake(); }
   has(el) { const i = this.m.get(el); return !!(i && i.ready); }
@@ -441,16 +454,19 @@ export class Cells {
   build(i) { const model = i.make(); Object.assign(i, scene(this.env, model, i.o)); i.ready = i.dirty = true; if (i.rpm) this.speed(i.el, i.rpm); if (i.txt) this.say(i.el, i.txt); if (i.lv) this.fill(i.el, ...i.lv); if (i.ld) this.load(i.el, ...i.ld); if (i.d) this.data(i.el, i.d); if (this.o.built) this.o.built(i.el); }
   tick(now) {
     this.id = 0; if (this.dead || !this.on) return; if (document.hidden) { this.last = 0; setTimeout(() => this.wake(), 700); return; }
-    const gap = 1000 / (document.hasFocus() || this.quick ? this.fps : Math.min(20, this.fps)) - (now - this.last); if (gap > 4) { this.id = -1; setTimeout(() => { this.id = 0; this.wake(); }, Math.max(0, gap - 7)); return; } const dt = this.last ? Math.min(.06, (now - this.last) / 1000) : .016; this.last = now;
-    if (this.q.length) { const i = this.q.shift(); if (this.m.get(i.el) === i) this.build(i); } if (this.pack) this.layout(); let more = this.q.length > 0; const l = [], off = this.still || this.idle();
+    /* pictures at even distances: counted in screen refreshes, a timer would come early or late (that is what stutter is) */
+    if (1000 / this.fps - (now - this.last) > 5) return this.wake(); const dt = this.last ? Math.min(.1, (now - this.last) / 1000) : .016; this.last = now;
+    if (this.q.length) { const i = this.q.shift(); if (this.m.get(i.el) === i) this.build(i); } if (this.pack) this.layout(); let more = this.q.length > 0; const l = [], off = this.still; this.time = (this.time || 0) + dt;
     for (const i of this.m.values()) {
       if (!i.ready || !(i.w > 1 && i.h > 1)) continue; let go = i.dirty; i.dirty = false;
-      if (!off && i.spin.some(s => (s.m.userData.rpm ?? s.rpm) > 0)) { spun(i, dt); go = more = true; } if (!off && i.model.userData.tick) { more = true; i.al = (i.al ?? 1) + dt; if (i.al >= 1 / 19) { alive(i, Math.min(.12, i.al)); i.al = 0; go = true; } }
+      if (!off && spins(i)) { spun(i, dt); go = more = true; } if (!off && i.model.userData.tick) { more = true; i.al = (i.al ?? 1) + dt; if (i.al >= 1 / 19) { alive(i, Math.min(.12, i.al)); i.al = 0; go = true; } }
       const e = 1 - Math.exp(-dt * 9), a = (i.tx - i.rx) * e, b = (i.ty - i.ry) * e; if (Math.abs(i.tx - i.rx) + Math.abs(i.ty - i.ry) > .002) { i.rx += a; i.ry += b; go = more = true; }
       let gx = 0, gk = .5; if (i.sw !== undefined && i.sw < 1) { i.sw += dt / 1.15; go = more = true; const q = Math.max(0, Math.min(1, i.sw)); if (i.sw > 0 && q < 1) { gx = -1.3 + 2.6 * q; gk = .5 + 1.1 * Math.sin(q * PI); } }
       let ry = 0, k = 1; if (i.t0 !== undefined) { i.t0 += dt; go = more = true; const q = Math.max(0, Math.min(1, i.t0 / i.td)), z = 1 - Math.pow(1 - q, 4); ry = (1 - z) * -i.tu; k = i.tu > 2 ? .35 + .65 * z : .86 + .14 * z; i.g.visible = i.t0 > 0; if (q >= 1) i.t0 = undefined; }
       if (i.wg !== undefined) { i.wg += dt; go = more = true; const q = i.wg / 1.3; if (q >= 1) i.wg = undefined; else if (q > 0) ry += Math.sin(q * TAU * 1.25) * .5 * (1 - q) * (1 - q); }
-      if (go) { i.g.rotation.x = i.bx + i.rx; i.g.rotation.y = i.by + i.ry + ry; i.g.scale.setScalar(k); l.push([i, gx, gk]); }
+      i.ph ??= (this.nth = (this.nth || 0) + 1) * 1.3; if (!off && !i.fix) { i.sy = (i.sy ?? 0) + ((i.near ? 0 : 1) - (i.sy ?? 0)) * (1 - Math.exp(-dt * 3)); go = more = true; }
+      const sy = off || i.fix ? 0 : i.sy; ry += swayY(this.time, i.ph) * sy;
+      if (go) { i.g.rotation.x = i.bx + i.rx + swayX(this.time, i.ph) * sy; i.g.rotation.y = i.by + i.ry + ry; i.g.scale.setScalar(k); l.push([i, gx, gk]); }
     }
     for (const [i, gx, gk] of l) { const y = this.H - i.ay - i.h; aim(i, i.w, i.h); lit(i, gx + (i.g.rotation.y - i.by) * .5, gk * (i.sw < 1 ? 1 : .35 + Math.min(.65, Math.abs(i.g.rotation.y) * 2.4 + Math.abs(i.g.rotation.x) * 2))); this.r.setViewport(i.ax, y, i.w, i.h); this.r.setScissor(i.ax, y, i.w, i.h); this.r.render(i.s, i.cam); }
     for (const [i] of l) { i.x.globalCompositeOperation = 'copy'; i.x.drawImage(this.c, i.ax, i.ay, i.w, i.h, 0, 0, i.w, i.h); } if (l.length) this.frames++;

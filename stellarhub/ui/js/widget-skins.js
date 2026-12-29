@@ -187,8 +187,9 @@ const ctx = {
 const pickId = conf => { const c = conf || SH.state.settings, l = c.uiLook || 'simple', id = c.widgetSkin || (l === 'simple' || l === 'real' ? (document.documentElement.dataset.mode === 'light' ? 'light' : 'dark') : l); return list.find(s => s.id === id) || list.find(s => s.id === (id === 'tanks' ? 'shelf' : '')) || list[0]; };
 let nap = 0;
 function loop(now) {
-  if (!on) return; const gap = 1000 / (cur.fps || 30) - (now - last); clearTimeout(nap);
-  if (gap > 3) { nap = setTimeout(() => { if (on) raf = requestAnimationFrame(loop); }, Math.max(0, gap - 7)); return; } raf = requestAnimationFrame(loop); const dt = Math.min(.08, (now - last) / 1000); last = now;
+  if (!on) return; clearTimeout(nap); const gap = 1000 / (cur.fps || 30) - (now - last);
+  /* the slow skins may sleep in between; the ones that turn count screen refreshes, so their pictures come at even distances */
+  if (gap > 3) { if (cur.fps < 24) nap = setTimeout(() => { if (on) raf = requestAnimationFrame(loop); }, Math.max(0, gap - 7)); else raf = requestAnimationFrame(loop); return; } raf = requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (!(SH.effInt && SH.effInt() === 'min' && now - (loop.slow || 0) < 1000)) { loop.slow = now; cur.frame(dt, d, now / 1000); }
 }
 function stage() {

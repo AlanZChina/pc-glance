@@ -67,7 +67,7 @@ function number(c, f) {
   if (f === null) { c.b.textContent = '—'; c.x = null; return; } const to = f * 100, from = c.x ?? 0; c.x = to; if (c.wait) return;
   const show = x => { const n = Math.round(x); if (n !== c.n) { c.n = n; c.b.innerHTML = `${n}<small>%</small>`; } }; cancelAnimationFrame(c.raf);
   const d = c.first ? 1100 : 500; c.first = false; if (SH.effInt() === 'min' || state.lite && d < 1000 || Math.abs(to - from) < 1.5) return show(to);
-  const t0 = performance.now(), step = now => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1 && c.el.isConnected) c.raf = requestAnimationFrame(step); }; c.raf = requestAnimationFrame(step);
+  const t0 = performance.now(), step = now => { const k = Math.max(0, Math.min(1, (now - t0) / d)), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1 && c.el.isConnected) c.raf = requestAnimationFrame(step); }; c.raf = requestAnimationFrame(step);
 }
 /* the curve of the last 40 readings. It slides one step to the left while the next reading comes, so it never jumps */
 function line(c, f) {
@@ -115,7 +115,7 @@ async function engine() {
   if (kind === '3d') { try { const H = await load('hw3d.js'); if (root === box) e = new H.Cells({ lost: () => { SH.no3d = true; if (root) build(true); } }); } catch (x) { console.warn('3D', x); SH.no3d = true; was = 'flat'; } }
   if (!e && root === box) { const F = await load('hwflat.js'); if (root === box) e = new F.Flat(); }
   if (root !== box || !e) { if (e) e.dispose(); return null; }
-  if (eng) eng.dispose(); eng = e; engKind = want() === '3d' && e.flat ? 'flat' : was; made = ''; eng.still = still(); eng.calm = !!state.lite; document.documentElement.dataset.hwd = e.flat ? 'flat' : '3d'; return eng;
+  if (eng) eng.dispose(); eng = e; engKind = want() === '3d' && e.flat ? 'flat' : was; made = ''; eng.still = still(); document.documentElement.dataset.hwd = e.flat ? 'flat' : '3d'; return eng;
 }
 const num2 = s => +(String(s || '').match(/[\d.]+/) || [0])[0];
 /* what the engine measured (pc_info's hw); a PC it knows less about falls back to the plain names */
@@ -331,16 +331,18 @@ function mount(wrap, ctx) {
   root.addEventListener('click', e => { if (eng) { const c = e.target.closest('.nw-g,.nf .f,.nd .d'); if (c) $$('.hw', c).forEach((h, i) => { eng.swing(h, i * .06); eng.sweep(h); }); } const g = e.target.closest('.nw-strip [data-go]'); if (g) return SH.go(g.dataset.go, { tab: g.dataset.tab }); const ak = e.target.closest('.nw-ask'); if (ak) return ak.dataset.k === 'd' ? SH.cpuTemp.install() : SH.askAdminAlways && SH.askAdminAlways(); const h = e.target.closest('.nw-seg [data-k]'); if (h) { mine = Date.now(); return pick(h.dataset.k); } if (e.target.closest('[data-yes]')) return end(); if (e.target.closest('[data-no]')) return askOff(); const r = e.target.closest('[data-end]'); if (r) askEnd(r.closest('.tl')); });
   root.addEventListener('keydown', e => { if (e.key === 'Escape' && ask) { e.stopPropagation(); askOff(); } const i = cards.findIndex(c => c.el === document.activeElement); if (i >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { cards[(i + (e.key === 'ArrowRight' ? 1 : cards.length - 1)) % cards.length].el.focus(); e.preventDefault(); } });
   if (ro) ro.disconnect(); ro = new ResizeObserver(() => { if (!root) return; room(); fanKey = ''; readRest(); if (data && !ask) paint(true); }); for (const e of ['.nw-tm', '.nf', '.nw-v', '.nd']) ro.observe($(e, root));   /* another style or density moves things without a window resize */
-  const intro = !!(ctx && ctx.intro), show = intro && !shown && want() === '3d' && !still() && !state.lite && SH.hwShow; if (show) { shown = true; root.classList.add('hush'); }
-  first3d = show ? () => SH.hwShow({ eng, root, cards, parts: P0, fans: () => fanEls, disks: () => diskEls, zh: zh(), esc, reveal: () => { if (root) root.classList.remove('hush'); }, done: () => { if (root) cards.forEach(runUp); } }) : partsIn;
-  room(); off = T.on(readCards); build(); readCards(); poll(); if (show) setTimeout(() => { if (root && first3d) { first3d = null; root.classList.remove('hush'); enter(true); } }, 6000); else enter(intro);
+  const intro = !!(ctx && ctx.intro), show = intro && !shown && want() === '3d' && !still() && SH.hwShow; let hold = null;
+  /* until the parts are known the page says so; it is never just empty */
+  if (show) { shown = true; root.classList.add('hush'); hold = document.createElement('div'); hold.className = 'nw-show'; hold.innerHTML = `<div class="nwc mid"><b>${t('Checking the system…')}</b></div>`; root.append(hold); }
+  const go = () => { if (hold) hold.remove(); hold = null; };
+  first3d = show ? () => (go(), SH.hwShow({ eng, root, cards, parts: P0, fans: () => fanEls, disks: () => diskEls, zh: zh(), esc, reveal: () => { if (root) root.classList.remove('hush'); }, done: () => { if (root) cards.forEach(runUp); } })) : partsIn;
+  room(); off = T.on(readCards); build(); readCards(); poll(); if (show) setTimeout(() => { if (root && first3d) { first3d = null; go(); root.classList.remove('hush'); enter(true); } }, 15000); else enter(intro);
 }
 let ro = null, shown = false, lookAt = 0, lookXY = null;
 function unmount() { if (ro) ro.disconnect(); ro = null; clearTimeout(timer); clearTimeout(hotT); if (typeof off === 'function') off(); off = null; if (eng) eng.dispose(); eng = null; engKind = ''; root = null; cards = []; tiles = new Map(); delete document.documentElement.dataset.home; }
-const awake = () => { if (eng) { eng.still = still(); eng.calm = !!state.lite; eng.play(state.view === 'home' && !document.hidden); } };
+const awake = () => { if (eng) { eng.still = still(); eng.play(state.view === 'home' && !document.hidden); } };
 SH.on('view', d => { if (!root) return; awake(); if (d && d.to === 'home') { readCards(); poll(); } }); document.addEventListener('visibilitychange', () => { if (root) { awake(); if (!document.hidden) { readCards(); poll(); } } });
 SH.on('power', () => { if (root) awake(); }); SH.on('look', () => { if (root) { build(true); requestAnimationFrame(() => { if (root && data) paint(true); }); } }); SH.on('setting', ({ key }) => { if (root && (key === 'intensity' || key === 'homeGpu')) { awake(); build(); } });
-/* a window behind others turns a little calmer */
-addEventListener('blur', () => { if (eng) eng.fps = 20; }); addEventListener('focus', () => { if (eng) eng.fps = 30; });
+
 SH.homeVariant({ id: 'now', heavy: true, name: t('Overview'), short: t('Overview'), desc: t('Is the PC busy, and which programs are using it.'), mount, unmount, rebuild() { made = ''; build(true); }, pc() { if (root) { build(); readCards(); readRest(); } }, engine: () => eng, resize() { if (root) { room(); if (data) paint(true); readRest(); } }, onReturn() { awake(); readCards(); poll(); cards.forEach((c, i) => anim(c.el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { d: 420, delay: i * 45, e: EASE.out, settle: 'drop' })); } });
 })();

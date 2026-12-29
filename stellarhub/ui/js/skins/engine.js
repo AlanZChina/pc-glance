@@ -2,7 +2,7 @@
    Part of a modified version of StellarHub (GPL-3.0). */
 'use strict';
 (() => {
-const FPS = 45, TAU = Math.PI * 2;
+const FPS = 30, TAU = Math.PI * 2;
 const { heat, rgba, mix, ok } = SH.skins;
 const mk = s => { const c = document.createElement('canvas'); c.width = c.height = Math.max(2, Math.round(s)); return c; };
 
@@ -102,7 +102,9 @@ class Engine {
     this.watt += ((d.p || 0) - this.watt) * e; this.boost *= Math.exp(-dt * 1.1);
     const g0 = this.watt, p = Math.min(1, g0 + this.boost * .8), col = heat(this.temp), hot = mix(col, [255, 255, 255], .6), S = this.S, R = S / 2, g = this.g;
     const key = col.map(x => x >> 3).join(); if (key !== this.key) { this.key = key; this.dc = dot(col, .35); this.dh = dot(hot, .3); this.el.style.setProperty('--h', `rgb(${mix(col, [255, 255, 255], .18)})`); }
-    this.sp = .6 + Math.pow(p, .85) * 15;
+    /* how fast it turns follows the average of the last 30 seconds and changes gently; the flame and the figure stay live */
+    const h = this.hist ??= []; this.hc = (this.hc ?? 1) + dt; if (this.hc >= 1 && ok(d.p)) { this.hc = 0; h.push(d.p); if (h.length > 30) h.shift(); }
+    const v = .8 + 2.6 * (h.length ? h.reduce((a, x) => a + x, 0) / h.length : 0); this.va = this.va === undefined ? v : this.va + (v - this.va) * (1 - Math.exp(-dt / 3)); this.sp = this.va + this.boost * 1.5;
     this.a = (this.a + this.sp * dt * this.dir) % TAU; this.b = (this.b - this.sp * .6 * dt * this.dir) % TAU; this.ph += dt * (1.6 + p * 6);
     const t = this.ph, sh = p * p * p * .009 * R; /* 功率大了会抖 */
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.c.width, this.c.height);

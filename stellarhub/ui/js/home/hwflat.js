@@ -45,12 +45,16 @@ export class Flat {
   constructor() { this.m = new Map(); this.on = true; this.still = false; this.flat = true; }
   part(el, key, spec) {
     let i = this.m.get(el); if (i && i.key === key) return i; const was = i; if (i) this.drop(el); const [w, h, s] = P[spec.t](spec.o || {}), d = document.createElement('span'); d.className = 'hwc hwf hw-' + spec.t; d.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${s}</svg>`; el.append(d);
-    i = { el, key, c: d, rot: [...d.querySelectorAll('.rot')], say: d.querySelector('.say'), dots: [...d.querySelectorAll('.dots circle')], lv: [...d.querySelectorAll('.vc .lv')], an: [] }; this.m.set(el, i); if (was) { if (was.rpm) this.speed(el, was.rpm); if (was.ld) this.load(el, ...was.ld); if (was.fl) this.fill(el, ...was.fl); } return i;
+    i = { el, key, c: d, rot: [...d.querySelectorAll('.rot')], say: d.querySelector('.say'), dots: [...d.querySelectorAll('.dots circle')], lv: [...d.querySelectorAll('.vc .lv')], an: [] }; this.m.set(el, i); this.sway(i); if (was) { if (was.rpm) this.speed(el, was.rpm); if (was.ld) this.load(el, ...was.ld); if (was.fl) this.fill(el, ...was.fl); } return i;
   }
-  drop(el) { const i = this.m.get(el); if (!i) return; this.m.delete(el); i.an.forEach(a => a && a.cancel()); i.c.remove(); }
+  /* left alone, every drawing keeps moving a little to each side */
+  sway(i) { const go = this.on && !this.still; if (!i.sw) { if (!go) return; const T = (y, x) => ({ transform: `perspective(420px) rotateY(${y}deg) rotateX(${x}deg)`, easing: 'ease-in-out' }); i.sw = i.c.firstChild.animate([T(-7, 2), T(7, -2), T(-7, 2)], { duration: 6600, iterations: Infinity, delay: -((this.nth = (this.nth || 0) + 1) * 1300 % 6600) }); } if (this.still) { i.sw.cancel(); i.sw = null; } else if (go) i.sw.play(); else i.sw.pause(); }
+  drop(el) { const i = this.m.get(el); if (!i) return; if (i.sw) i.sw.cancel(); this.m.delete(el); i.an.forEach(a => a && a.cancel()); i.c.remove(); }
   speed(el, list) {
     const i = this.m.get(el); if (!i) return; i.rpm = list;
-    i.rot.forEach((g, n) => { const r = list[n] ?? list[0] ?? 0, go = r > 0 && this.on && !this.still; let a = i.an[n]; if (go && !a) a = i.an[n] = g.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 1000, iterations: Infinity }); if (!a) return; if (!go) return a.pause(); const p = Math.max(.15, Math.min(2.4, r / 60 * .1)); if (Math.abs(a.playbackRate - p) > .06) a.updatePlaybackRate(p); if (a.playState !== 'running') a.play(); });
+    /* as in hw3d.js: the average of the last 30 seconds, so it turns evenly */
+    const now = performance.now(), hs = i.hs ??= []; hs.push([now, list]); while (hs.length > 1 && now - hs[0][0] > 30000) hs.shift();
+    i.rot.forEach((g, n) => { const at = l => l[n] ?? l[0] ?? 0, r = hs.reduce((a, x) => a + at(x[1]), 0) / hs.length, go = at(list) > 0 && this.on && !this.still; let a = i.an[n]; if (go && !a) a = i.an[n] = g.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 1000, iterations: Infinity }); if (!a) return; if (!go) return a.pause(); const p = Math.min(.85, .2 + .65 * r / 3200); if (Math.abs(a.playbackRate - p) > .01) a.updatePlaybackRate(p); if (a.playState !== 'running') a.play(); });
   }
   say(el, t) { const i = this.m.get(el); if (i && i.say && i.say.textContent !== t) i.say.textContent = t; }
   fill(el, f, c) { const i = this.m.get(el); if (!i) return; i.fl = [f, c]; const n = i.lv.length; i.lv.forEach((e, k) => { e.style.transform = `scaleY(${Math.max(0, Math.min(1, f * n - k)).toFixed(2)})`; }); }
@@ -66,7 +70,7 @@ export class Flat {
   rest() { for (const i of this.m.values()) { i.tf = ''; i.c.style.transform = ''; } }
   enter(el, delay = 0) { const i = this.m.get(el); if (i && !this.still) i.c.animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: delay * 1000, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }); }
   has(el) { return this.m.has(el); }
-  play(on) { this.on = on; for (const i of this.m.values()) if (i.rpm) this.speed(i.el, i.rpm); }
+  play(on) { this.on = on; for (const i of this.m.values()) { this.sway(i); if (i.rpm) this.speed(i.el, i.rpm); } }
   wake() { }
   dispose() { for (const el of [...this.m.keys()]) this.drop(el); }
 }
