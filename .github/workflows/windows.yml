@@ -1,0 +1,46 @@
+# Builds PC-Glance.msi from this repository's source on GitHub's own Windows, then installs, opens and uninstalls it.
+# The steps of the build are in packaging/pc-glance/build_windows.py.
+name: Windows
+on:
+  push:
+    branches: [main, windows-build]
+    tags: ["v*", "!v*-mac"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Packages
+        run: |
+          python -m pip install --disable-pip-version-check -q -r packaging/pc-glance/requirements-windows.txt
+          dotnet tool install --global wix --version 5.0.2
+      - name: PyInstaller, with its bootloader compiled here
+        env:
+          PYINSTALLER_COMPILE_BOOTLOADER: "1"
+        run: |
+          python -m pip install --disable-pip-version-check --no-cache-dir -q --no-binary pyinstaller pyinstaller==6.22.3
+          if ($LASTEXITCODE) { exit 1 }
+          python packaging/check_bootloader.py
+      - name: Tests of the administrator start
+        run: python -m unittest tests.test_always_admin tests.test_admin_early tests.test_admin_resume
+      - name: Build
+        run: python packaging/pc-glance/build_windows.py
+      - name: Install, open, uninstall
+        run: packaging/pc-glance/check_install.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PC-Glance-windows
+          path: dist/windows/*
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check
+          path: build/check/*

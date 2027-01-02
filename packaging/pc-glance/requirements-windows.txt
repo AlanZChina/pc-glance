@@ -1,0 +1,8 @@
+# What the Windows build of PC Glance is made with (packaging/pc-glance/build_windows.py), the same versions as the
+# original's packaging/build.ps1. PyInstaller is installed apart: its bootloader is compiled from source.
+pywebview==6.2.1
+pythonnet==3.2.1
+psutil==7.2.2
+pystray==0.19.5
+pillow==12.3.0
+pyinstaller-hooks-contrib==2026.9
