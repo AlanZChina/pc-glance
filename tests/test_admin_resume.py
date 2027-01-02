@@ -381,9 +381,10 @@ class Ui(unittest.TestCase):
         self.assertEqual(out["denied"]["sets"][-1], {"adminAsked": 0, "alwaysAdmin": False})
         self.assertTrue(out["deniedWasOn"])
         # the old Turn on paths (mode pill, note, palette, Settings button) are this session only; only the switch
-        # in Settings > Administrator asks for always
+        # in Settings > Administrator and PC Glance's own button on the home page ask for always
         self.assertIn("SH.relaunchAdmin(SH.resume ? SH.resume.ticket() : null, { always })", src)
-        self.assertEqual(len(re.findall(r"askAdmin\(true, true\)", src)), 1)
+        self.assertEqual(len(re.findall(r"askAdmin\(true, true\)", src)), 2)
+        self.assertRegex(src, r"SH\.askAdminAlways = \(\) => askAdmin\(true, true\);")
         self.assertRegex(src, r"function alwaysAdminOn\(\) \{\s+if \(!state.admin\) askAdmin\(true, true\);")
 
     def test_the_ticket_and_its_checks(self):

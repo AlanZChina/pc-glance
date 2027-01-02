@@ -98,6 +98,12 @@ PC Glance is a modified version of **[StellarHub](https://github.com/estebanaros
 - Brand and model names belong to their owners. They are shown only to tell you which part is in your PC; none of these companies made or endorsed this program. 品牌名和型号归各自公司所有，只用来说明你电脑里装的是什么。
 - The original's own documents: [README](docs/stellarhub/README.md), [privacy](docs/stellarhub/PRIVACY.md).
 
+## 代码签名 · Code signing policy
+
+安装包目前还没有数字签名。怎么打包、谁来批准、联网做什么，都写在[代码签名说明](CODE_SIGNING.md)和[隐私说明](PRIVACY.md)里。
+
+Releases are not signed yet. How they are made and who approves them: [code signing policy](CODE_SIGNING.md). What the program connects to: [privacy policy](PRIVACY.md).
+
 ## 从源码构建 · Build
 
 See [packaging/pc-glance](packaging/pc-glance/README.md).
